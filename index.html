@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Moje Kalorie AI</title>
 <meta name="claude:search" content="Osobní aplikace pro zápis jídla, kalorií a živin. Jídlo se napíše nebo nadiktuje česky a aplikace ho rozdělí na potraviny, spočítá kalorie, bílkoviny, sacharidy, tuky a vlákninu a ukáže denní přehled proti limitu 1 500 kcal. Obsahuje vlastní databázi potravin z etiket a zálohy.">
-<meta name="theme-color" content="#0b1433">
+<meta name="theme-color" content="#0d1016">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kalorie">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{color-scheme:dark;--bg:#0b1433;--card:#131f4a;--line:#24326a;--ink:#eef1fb;--mute:#a9b3d6;--ok:#4fc1c6;--warn:#f7e463;--bad:#e8452c;--acc:#3b4fd8}
+:root{color-scheme:dark;--bg:#0d1016;--card:#1a1f2b;--line:#2b3140;--ink:#f3f5f9;--mute:#8f96a8;--ok:#34d399;--warn:#f5b644;--bad:#f2655f;--acc:#6c6bf0}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -29,7 +29,7 @@ button[disabled]{opacity:.45;cursor:not-allowed}
 .small{min-height:36px;font-size:14px;padding:0 10px}
 .danger{color:#ff9d8c;border-color:#6b2a2a}
 .link{border:0;min-height:auto;padding:0;color:var(--ok);text-decoration:underline;background:none}
-input,select,textarea{width:100%;min-height:44px;background:#0b1433;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
+input,select,textarea{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
 textarea{min-height:110px;resize:vertical}.mono{font-family:ui-monospace,monospace;font-size:12px;min-height:140px}
 label{display:block;font-size:14px;color:var(--mute);margin:6px 0}label input,label select{margin-top:3px;color:var(--ink)}
 .inl{display:flex;align-items:center;gap:8px}.inl input[type=checkbox]{width:22px;min-height:22px}
@@ -38,10 +38,10 @@ label{display:block;font-size:14px;color:var(--mute);margin:6px 0}label input,la
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 10px}
 .datebar{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;margin-top:12px;text-align:center}
-.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--ok);color:#0b1433;font-size:12px;font-weight:700}.tag.warn{background:var(--warn)}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--ok);color:var(--bg);font-size:12px;font-weight:700}.tag.warn{background:var(--warn)}
 .big{font-size:15px}.kc{font-size:44px;font-weight:800}.of{color:var(--mute)}
-.bar{height:12px;border-radius:99px;background:#0b1433;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ok)}.bar i.over{background:var(--bad)}
-.macros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.macros div{background:#0b1433;border-radius:10px;padding:8px;text-align:center}
+.bar{height:12px;border-radius:99px;background:var(--bg);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ok)}.bar i.over{background:var(--bad)}
+.macros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.macros div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
 .macros span{display:block;font-size:12px;color:var(--mute)}.macros b{font-size:17px}.macros small{display:block;color:var(--warn);font-size:11px}
 .mh{display:flex;align-items:center;gap:8px}.mh h2{flex:1;margin:0}.mh span{color:var(--mute)}
 .row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -51,9 +51,9 @@ label{display:block;font-size:14px;color:var(--mute);margin:6px 0}label input,la
 .ri{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}.ri.flag{border-color:var(--warn)}
 .iss{background:#3a3412;border-radius:8px;padding:6px 8px;font-size:14px;margin-bottom:6px}
 .calc{font-size:14px;margin-top:4px}.conv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin-top:6px}.conv input{width:110px}
-.editor{background:#0b1433;border-radius:12px;padding:10px;margin:8px 0}
+.editor{background:var(--bg);border-radius:12px;padding:10px;margin:8px 0}
 .filebtn{display:inline-flex;align-items:center;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 14px;color:var(--ink);font-size:16px;cursor:pointer;margin:0}
-details.lbl{background:#0b1433;border-radius:12px;padding:8px 10px;margin:8px 0}details.lbl summary{cursor:pointer;font-weight:700;min-height:32px}
+details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 0}details.lbl summary{cursor:pointer;font-weight:700;min-height:32px}
 .foot{color:var(--mute);font-size:12px;text-align:center;margin-top:20px}
 @media(max-width:420px){.three{grid-template-columns:1fr 1fr}.macros b{font-size:15px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
