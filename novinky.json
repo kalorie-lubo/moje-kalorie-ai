@@ -10,7 +10,7 @@
       "zdroj": "štítek (obal), 18. 12. 2026",
       "ean": "8595081305394",
       "kcal": 162, "kj": 653, "bilkoviny": 0, "sacharidy": 6, "cukry": 5, "tuky": 0, "nasycene": 0, "vlaknina": 71, "sul": 0,
-      "prevody": {}, "aliasy": ["čekankový sirup", "čekanko ví sirup"]
+      "prevody": {"PL": 10}, "aliasy": ["čekankový sirup", "čekanko ví sirup"]
     },
     {
       "id": "f-vilgain-whey-cokolada",
