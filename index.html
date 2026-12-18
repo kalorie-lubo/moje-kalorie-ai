@@ -1541,9 +1541,9 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       // Přidá potraviny (a záznamy) ze zálohy k těm stávajícím, nic nemaže ani nepřepisuje –
       // na rozdíl od importAll, který je plně nahradí. Potravinu přeskočí, pokud už existuje
       // stejné id, nebo potravina se stejným názvem (nerozlišuje velikost písmen) – ať z jiného
-      // zařízení nepřibydou duplicity. Pokud už existuje a záloha u ní nese převod (prevody) na
-      // jednotku, kterou stávající potravina ještě nemá (např. doplnění „1 PL = 10 g“), ten
-      // chybějící převod doplní – nic jiného u existující potraviny neměnní a nepřepíše.
+      // zařízení nepřibydou duplicity. Pokud už existuje, ale chybí jí nějaká hodnota (např.
+      // vláknina, nebo převod jako „1 PL = 10 g“), kterou záloha nese, tu chybějící hodnotu
+      // doplní – žádnou hodnotu, kterou už stávající potravina má (i jen 0), nikdy nepřepíše.
       async importMerge(obj, reason = "Před sloučením zálohy") {
         const errs = st.validateBackup(obj);
         if (errs.length) throw new Error(errs.join(" "));
@@ -1556,13 +1556,26 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           const n = (f.nazev || "").trim().toLowerCase();
           const existing = byId.get(f.id) || byName.get(n);
           if (existing) {
-            const incoming = f.prevody || {};
-            const current = existing.prevody || {};
-            const missing = Object.keys(incoming).filter((u) => !(u in current));
-            if (missing.length) {
-              const merged = { ...current };
-              for (const u of missing) merged[u] = incoming[u];
-              const updated = { ...existing, prevody: merged };
+            let changed = false;
+            const updated = { ...existing };
+            for (const [k, v] of Object.entries(f)) {
+              if (k === "id" || v == null) continue;
+              if (k === "prevody") {
+                const current = existing.prevody || {};
+                const incoming = v || {};
+                const missing = Object.keys(incoming).filter((u) => !(u in current));
+                if (missing.length) {
+                  updated.prevody = { ...current, ...Object.fromEntries(missing.map((u) => [u, incoming[u]])) };
+                  changed = true;
+                }
+                continue;
+              }
+              if (existing[k] == null) {
+                updated[k] = v;
+                changed = true;
+              }
+            }
+            if (changed) {
               await backend.put("foods", updated);
               byId.set(updated.id, updated);
               byName.set(n, updated);

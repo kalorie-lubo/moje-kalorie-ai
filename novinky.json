@@ -70,8 +70,16 @@
       "nazev": "Domácí bílý jogurt (z mléka Miil 1,5 %)",
       "zaklad": "g",
       "zdroj": "odhad podle mléka Miil Trvanlivé polotučné 1,5 % (Rohlik), 18. 12. 2026",
-      "kcal": 45, "kj": 190, "bilkoviny": 3.2, "sacharidy": 4.7, "cukry": 4.7, "tuky": 1.5, "nasycene": 0.9, "sul": 0.12,
+      "kcal": 45, "kj": 190, "bilkoviny": 3.2, "sacharidy": 4.7, "cukry": 4.7, "tuky": 1.5, "nasycene": 0.9, "vlaknina": 0, "sul": 0.12,
       "prevody": {}, "aliasy": ["bílý jogurt", "domácí jogurt"]
+    },
+    {
+      "id": "kefir-domaci",
+      "nazev": "Kefír (domácí, z mléka MIIL 1,5 %)",
+      "zaklad": "g",
+      "zdroj": "odhad podle mléka Miil Trvanlivé polotučné 1,5 % (Rohlik), 18. 12. 2026 – stejné mléko jako domácí jogurt",
+      "kcal": 45, "kj": 190, "bilkoviny": 3.2, "sacharidy": 4.7, "cukry": 4.7, "tuky": 1.5, "nasycene": 0.9, "vlaknina": 0, "sul": 0.12,
+      "prevody": {}, "aliasy": ["domácí kefír"]
     },
     {
       "id": "f-miil-gouda-47",
