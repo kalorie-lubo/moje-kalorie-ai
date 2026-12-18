@@ -1,0 +1,79 @@
+{
+  "app": "moje-kalorie-ai",
+  "verze": 1,
+  "exportovano": "2026-12-18T08:30:00.000Z",
+  "foods": [
+    {
+      "id": "f-cekankovy-sirup-4slim",
+      "nazev": "Čekankový sirup 4Slim",
+      "zaklad": "g",
+      "zdroj": "štítek (obal), 18. 12. 2026",
+      "ean": "8595081305394",
+      "kcal": 162, "kj": 653, "bilkoviny": 0, "sacharidy": 6, "cukry": 5, "tuky": 0, "nasycene": 0, "vlaknina": 71, "sul": 0,
+      "prevody": {}, "aliasy": ["čekankový sirup", "čekanko ví sirup"]
+    },
+    {
+      "id": "f-vilgain-whey-cokolada",
+      "nazev": "Vilgain Whey Protein (čokoláda)",
+      "zaklad": "g",
+      "zdroj": "štítek (obal) + Open Food Facts, 18. 12. 2026",
+      "ean": "8595717725176",
+      "kcal": 398, "kj": 1680, "bilkoviny": 75, "sacharidy": 8.3, "cukry": 7.8, "tuky": 6.8, "nasycene": 4.3, "sul": 0.44,
+      "prevody": {}, "aliasy": ["protein vilgain", "vilgain protein", "protein will game"]
+    },
+    {
+      "id": "f-lesni-smes-agro-jesenice",
+      "nazev": "Mražené lesní ovoce (Agro Jesenice)",
+      "zaklad": "g",
+      "zdroj": "štítek (obal), 18. 12. 2026",
+      "ean": "8590186269534",
+      "kcal": 32, "kj": 137, "bilkoviny": 0.91, "sacharidy": 6.06, "cukry": 6.06, "tuky": 0.10, "nasycene": 0.01, "vlaknina": 1.18, "sul": 0.018,
+      "prevody": {}, "aliasy": ["lesní ovoce", "lesní směs"]
+    },
+    {
+      "id": "f-allnature-drozdi",
+      "nazev": "Allnature lahůdkové droždí",
+      "zaklad": "g",
+      "zdroj": "štítek (obal) + Open Food Facts, 18. 12. 2026",
+      "ean": "8595674627988",
+      "kcal": 339, "kj": 1419, "bilkoviny": 43.8, "sacharidy": 12.9, "cukry": 4.6, "tuky": 6.4, "nasycene": 2.4, "sul": 0.2,
+      "prevody": {}, "aliasy": ["droždí", "kvasnicové vločky"]
+    },
+    {
+      "id": "f-pasirovana-rajcata-kitchin",
+      "nazev": "Pasírovaná rajčata (Kitchin)",
+      "zaklad": "g",
+      "zdroj": "štítek (obal) + Open Food Facts, 18. 12. 2026",
+      "ean": "8595643809957",
+      "kcal": 35, "kj": 149, "bilkoviny": 1.7, "sacharidy": 4.9, "cukry": 4.0, "tuky": 0.3, "nasycene": 0, "vlaknina": 1.4, "sul": 0.62,
+      "prevody": {}, "aliasy": ["pasírovaná rajčata", "passata"]
+    },
+    {
+      "id": "f-susena-rajcata-kitchin",
+      "nazev": "Sušená rajčata v nálevu (Kitchin)",
+      "zaklad": "g",
+      "zdroj": "štítek (obal), 18. 12. 2026",
+      "ean": "8595643819000",
+      "kcal": 138, "kj": 578, "bilkoviny": 7.0, "sacharidy": 20, "cukry": 17, "tuky": 0.7, "nasycene": 0.2, "sul": 6.6,
+      "prevody": {}, "aliasy": ["sušená rajčata"]
+    },
+    {
+      "id": "f-susena-rajcata-giaguaro",
+      "nazev": "Sušená rajčata (Giaguaro, 200 g)",
+      "zaklad": "g",
+      "zdroj": "štítek (obal), 18. 12. 2026 – čárový kód na fotce nebyl čitelný, ověř skenem",
+      "kcal": 124, "kj": 524, "bilkoviny": 5.7, "sacharidy": 21, "cukry": 17, "tuky": 0.2, "nasycene": 0.1, "vlaknina": 4.5, "sul": 0.25,
+      "prevody": {}, "aliasy": []
+    },
+    {
+      "id": "f-domaci-bily-jogurt-miil",
+      "nazev": "Domácí bílý jogurt (z mléka Miil 1,5 %)",
+      "zaklad": "g",
+      "zdroj": "odhad podle mléka Miil Trvanlivé polotučné 1,5 % (Rohlik), 18. 12. 2026",
+      "kcal": 45, "kj": 190, "bilkoviny": 3.2, "sacharidy": 4.7, "cukry": 4.7, "tuky": 1.5, "nasycene": 0.9, "sul": 0.12,
+      "prevody": {}, "aliasy": ["bílý jogurt", "domácí jogurt"]
+    }
+  ],
+  "entries": [],
+  "settings": []
+}
