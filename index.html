@@ -5847,7 +5847,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       if (!(await store.foods()).length) for (const f of foodsFromStart(potraviny_start_default)) await store.saveFood(f);
       await store.setSetting("seeded", true);
     }
-    const S = { tab: "den", date: today(), foods: [], entries: [], review: null, text: "", editEntry: null, editFood: null, foodQuery: "", msg: null, importPreview: null, convAsk: {}, offQuery: "", offResults: null, offOpen: false };
+    const S = { tab: "den", date: today(), foods: [], entries: [], review: null, text: "", editEntry: null, editFood: null, foodQuery: "", msg: null, importPreview: null, convAsk: {}, offQuery: "", offResults: null, offOpen: false, newFoodForEntry: null };
     const foodById = (id) => S.foods.find((f) => f.id === id);
     const catalog = () => S.foods.map((f) => ({ id: f.id, name: f.nazev, aliases: f.aliasy || [] }));
     async function reload() {
@@ -5919,6 +5919,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     function entryEditor(e) {
       return `<form class="editor" data-form="entry" data-v="${e.id}">
       <label>Potravina ${foodSelect("foodId", e.foodId)}</label>
+      ${!e.foodId ? `<button type="button" class="small" data-act="newfoodentry" data-v="${e.id}">Nová potravina „${esc(e.name)}“</button>` : ""}
       <div class="two"><label>Množství <input name="value" inputmode="decimal" value="${esc(fmtNum(e.value))}"></label><label>Jednotka ${unitSelect("unit", e.unit)}</label></div>
       <label>Nebo přesně v gramech / ml <input name="gramy" inputmode="decimal" value="${esc(e.gramy == null ? "" : fmtNum(e.gramy))}" placeholder="nepovinné"></label>
       <label>Jídlo <select name="meal">${MEALS2.map(([id, l]) => `<option value="${id}" ${id === e.meal ? "selected" : ""}>${l}</option>`).join("")}</select></label>
@@ -6205,9 +6206,22 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         case "newfood": {
           const name = v != null && S.review ? S.review.items[Number(v)].name : "";
           S.newFoodFor = v != null && S.review ? Number(v) : null;
+          S.newFoodForEntry = null;
           S.editFood = { nazev: name, prevody: {}, aliasy: [], zdroj: "etiketa" };
           S.tab = "potraviny";
           S.offQuery = name || "";
+          S.offResults = null;
+          S.offOpen = false;
+          break;
+        }
+        case "newfoodentry": {
+          const e = S.entries.find((x) => x.id === v);
+          if (!e) return;
+          S.newFoodForEntry = v;
+          S.newFoodFor = null;
+          S.editFood = { nazev: e.name || "", prevody: {}, aliasy: [], zdroj: "etiketa" };
+          S.tab = "potraviny";
+          S.offQuery = e.name || "";
           S.offResults = null;
           S.offOpen = false;
           break;
@@ -6217,8 +6231,9 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.offQuery = "";
           S.offResults = null;
           S.offOpen = false;
+          S.newFoodForEntry = null;
           break;
-        case "cancelfood":
+        case "cancelfood": {
           S.editFood = null;
           S.offQuery = "";
           S.offResults = null;
@@ -6226,8 +6241,12 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           if (S.newFoodFor != null) {
             S.tab = "zapsat";
             S.newFoodFor = null;
+          } else if (S.newFoodForEntry != null) {
+            S.tab = "den";
+            S.newFoodForEntry = null;
           }
           break;
+        }
         case "delfood": {
           const used = (await store.backend.getAll("entries")).filter((e) => e.foodId === v).length;
           if (S.confirm !== "food:" + v) {
@@ -6492,6 +6511,19 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           if (it) it.foodId = saved.id;
           S.newFoodFor = null;
           S.tab = "zapsat";
+        }
+        if (S.newFoodForEntry != null) {
+          const entryId = S.newFoodForEntry;
+          S.newFoodForEntry = null;
+          const e = S.entries.find((x) => x.id === entryId);
+          if (e) {
+            await store.saveEntry({ ...e, foodId: saved.id });
+            await reload();
+          }
+          S.editEntry = null;
+          S.tab = "den";
+          flash(`Potravina „${f.nazev}“ uložena a propojena se zápisem.`);
+          return;
         }
         flash(`Potravina „${f.nazev}“ uložena.`);
         return;
