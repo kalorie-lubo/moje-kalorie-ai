@@ -6011,7 +6011,13 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       let prob;
       if (!f) {
         const m = matchFood(e.name, catalog());
-        prob = m.status === "nejednoznacna" && m.candidates.length ? `víc podobných potravin (${m.candidates.map((x) => x.name).join(", ")}) – uprav a vyber tu pravou` : "není v databázi";
+        if (m.status === "nejednoznacna" && m.candidates.length) {
+          const shown = m.candidates.slice(0, 4).map((x) => x.name);
+          const extra = m.candidates.length > shown.length ? ` a dalších ${m.candidates.length - shown.length}` : "";
+          prob = `víc podobných potravin (${shown.join(", ")}${extra}) – uprav a vyber tu pravou`;
+        } else {
+          prob = "není v databázi";
+        }
       } else {
         prob = c.amount == null ? `chybí převod: ${c.missing}` : !c.complete ? "neúplné hodnoty" : "";
       }
