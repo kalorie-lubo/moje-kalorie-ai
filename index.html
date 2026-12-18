@@ -351,8 +351,8 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     }
     const verbish = (t) => t && t.kind === "word" && (/^.{3,}(al|il|yl|ul)(a|i|o)?$/.test(t.f) || /^.{4,}el(a|i|o)?$/.test(t.f));
     for (let i = 0; i < toks.length; i++) {
-      const p = toks[i - 1], n = toks[i + 1];
-      const afterBreak = !p || p.f === "a" || p.kind === "nl" || p.kind === "punct" && /[.,;:]/.test(p.text);
+      const p2 = toks[i - 1], n = toks[i + 1];
+      const afterBreak = !p2 || p2.f === "a" || p2.kind === "nl" || p2.kind === "punct" && /[.,;:]/.test(p2.text);
       const beforeArg = n && (n.kind === "num" || PRONOUNS.has(n.f) || ["si", "se", "do", "na", "k", "ke", "jsem"].includes(n.f) || /^(jedn|dv|tri|ctyri|pet|pul|ctvrt)/.test(n.f));
       if (afterBreak && beforeArg && verbish(toks[i]) && !UNIT_FORMS.some((u) => u.words[0] === toks[i].f)) toks[i].verb = true;
     }
@@ -714,8 +714,8 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
   }
   var globalToks = [];
   function assignInSegment(parts, anySplit = false) {
-    const qs = parts.filter((p) => p.type === "Q");
-    const runs = parts.filter((p) => p.type === "R").map((r) => ({ raw: r.els, s: stripRun(r.els) }));
+    const qs = parts.filter((p2) => p2.type === "Q");
+    const runs = parts.filter((p2) => p2.type === "R").map((r) => ({ raw: r.els, s: stripRun(r.els) }));
     const k = qs.length;
     if (k === 0) return null;
     if (k === 1) {
@@ -778,10 +778,10 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       }
       if (left >= 0 && right < k && !names[left] && !qs[right].count) {
         const raw = runs[ri].s;
-        for (let p = 1; p < raw.length - (anySplit ? 0 : 1); p++) {
-          if (anySplit ? (isContentWord(raw[p - 1]) || isContentWord(raw[p])) && p > 0 : raw[p].conj || CONJ.has(raw[p].f)) {
-            const A = stripRun(raw.slice(0, p));
-            const B = stripRun(raw.slice(anySplit ? p : p + 1));
+        for (let p2 = 1; p2 < raw.length - (anySplit ? 0 : 1); p2++) {
+          if (anySplit ? (isContentWord(raw[p2 - 1]) || isContentWord(raw[p2])) && p2 > 0 : raw[p2].conj || CONJ.has(raw[p2].f)) {
+            const A = stripRun(raw.slice(0, p2));
+            const B = stripRun(raw.slice(anySplit ? p2 : p2 + 1));
             if (A.length && B.length) {
               names[left] = A;
               names[right] = B;
@@ -1091,11 +1091,11 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       for (const sol of res.solutions[0]) {
         const splitName = sol.split;
         const dish = sol.dish;
-        const p = sol.name.findIndex((e, k) => k > 0 && e.type === "W" && (e.conj || CONJ.has(e.f)) && (sol.name.slice(k + 1).some((x) => x.type === "W" && VAGUE.has(x.f)) || sol.name[k + 1] && sol.name[k + 1].type === "W" && (sol.name[k + 1].verb || VERB_WORDS.has(sol.name[k + 1].f) || VERB_RE.test(sol.name[k + 1].f))));
-        if (p > 0 && stripRun(sol.name.slice(0, p)).length) {
-          const rest = stripRun(sol.name.slice(p + 1)).length ? stripRun(sol.name.slice(p + 1)) : sol.name.slice(p + 1);
-          const restAll = sol.name.slice(p + 1);
-          sol.name = stripRun(sol.name.slice(0, p));
+        const p2 = sol.name.findIndex((e, k) => k > 0 && e.type === "W" && (e.conj || CONJ.has(e.f)) && (sol.name.slice(k + 1).some((x) => x.type === "W" && VAGUE.has(x.f)) || sol.name[k + 1] && sol.name[k + 1].type === "W" && (sol.name[k + 1].verb || VERB_WORDS.has(sol.name[k + 1].f) || VERB_RE.test(sol.name[k + 1].f))));
+        if (p2 > 0 && stripRun(sol.name.slice(0, p2)).length) {
+          const rest = stripRun(sol.name.slice(p2 + 1)).length ? stripRun(sol.name.slice(p2 + 1)) : sol.name.slice(p2 + 1);
+          const restAll = sol.name.slice(p2 + 1);
+          sol.name = stripRun(sol.name.slice(0, p2));
           result.problems.push({ text: textOf(toks, text, rest), message: describeFailure(rest, toks, text), _toks: restAll.map((e) => e.tok) });
         }
         const item = makeItem(sol.q, sol.name, toks, text);
@@ -1188,7 +1188,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     const minSkip = Math.min(...sols.map((s) => s.skipped.length));
     const best = sols.filter((s) => s.skipped.length === minSkip);
     if (best.length === 1) {
-      for (const p of best[0].pairs) result.items.push(makeItem(p.q, p.name, toks, text));
+      for (const p2 of best[0].pairs) result.items.push(makeItem(p2.q, p2.name, toks, text));
       for (const i of best[0].skipped) result.problems.push({ text: segText(toks, text, chain[i].seg), message: describeFailure(chain[i].seg, toks, text), _toks: chain[i].seg.map((e) => e.tok) });
       return;
     }
@@ -1291,10 +1291,10 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     if (/\d|%/.test(a) || /\d|%/.test(b)) return false;
     const minLen = Math.min(a.length, b.length);
     if (minLen < 3) return false;
-    let p = 0;
-    while (p < minLen && a[p] === b[p]) p++;
-    if (p < 3) return false;
-    const ra = a.slice(p), rb = b.slice(p);
+    let p2 = 0;
+    while (p2 < minLen && a[p2] === b[p2]) p2++;
+    if (p2 < 3) return false;
+    const ra = a.slice(p2), rb = b.slice(p2);
     const END = /^[aeiouychmkt]{0,4}$/;
     if (END.test(ra) && END.test(rb)) return true;
     if (ra.length > 3 || rb.length > 3) return false;
@@ -1341,23 +1341,12 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
   ];
   var EXTRA = ["cukry", "nasycene", "sul"];
   var DAILY_KCAL = 1500;
-  // Kalorický kruh: odpočet cíl − snědeno (i do minusu). Pevná pravidla viz 14_kaloricky_kruh_kontrola.md.
   function ringModel(kcal, cil) {
     if (!(cil > 0)) return { bezCile: true };
     const snedeno = Math.round(kcal || 0);
     const zbyva = cil - snedeno;
     const pct = snedeno / cil * 100;
     return { bezCile: false, cil, snedeno, zbyva, pct, pctR: Math.round(pct), vypln: Math.max(0, Math.min(100, pct)), stav: zbyva < 0 ? "over" : zbyva === 0 ? "done" : "ok", prekroceni: zbyva < 0 ? Math.min(100, -zbyva / cil * 100) : 0 };
-  }
-  function ringHtml(m) {
-    if (m.bezCile) return `<div class="ringmid"><span class="lbl">Cíl není nastaven</span></div>`;
-    const R = 52, C = 2 * Math.PI * R, R2 = 42, C2 = 2 * Math.PI * R2;
-    const off = C * (1 - m.vypln / 100), off2 = C2 * (1 - m.prekroceni / 100);
-    const cls = m.stav === "ok" ? "" : m.stav;
-    const cislo = m.zbyva < 0 ? "\u2212" + nf(-m.zbyva, 0) : nf(m.zbyva, 0);
-    const lbl = m.stav === "done" ? "plán splněn" : m.stav === "over" ? "přes plán" : `zbývá z ${m.cil} kcal`;
-    return `<svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ringbg" cx="60" cy="60" r="${R}"></circle><circle class="ringfg ${cls}" cx="60" cy="60" r="${R}" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${off.toFixed(1)}"></circle>${m.prekroceni > 0 ? `<circle class="ringov" cx="60" cy="60" r="${R2}" style="stroke-dasharray:${C2.toFixed(1)};stroke-dashoffset:${off2.toFixed(1)}"></circle>` : ""}</svg>
-          <div class="ringmid"><span class="kc ${cls}">${cislo}</span><span class="lbl">${lbl}</span><span class="sub">snědeno ${nf(m.snedeno, 0)} kcal · ${m.pctR} %</span></div>`;
   }
   function baseOf(food) {
     if (food.zaklad === "ml" || /ml/.test(food.na || "")) return "ml";
@@ -1627,27 +1616,27 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     return st;
   }
   function foodsFromStart(start) {
-    return (start.potraviny || []).map((p) => ({
-      id: "f-" + p.id,
-      nazev: p.nazev,
-      vyrobce: p.vyrobce || null,
-      ean: p.ean || null,
-      zaklad: /ml/.test(p.na) ? "ml" : "g",
-      na: p.na,
-      kcal: p.kcal ?? null,
-      kj: p.kj ?? null,
-      bilkoviny: p.bilkoviny ?? null,
-      sacharidy: p.sacharidy ?? null,
-      cukry: p.cukry ?? null,
-      tuky: p.tuky ?? null,
-      nasycene: p.nasycene ?? null,
-      vlaknina: p.vlaknina ?? null,
-      sul: p.sul ?? null,
+    return (start.potraviny || []).map((p2) => ({
+      id: "f-" + p2.id,
+      nazev: p2.nazev,
+      vyrobce: p2.vyrobce || null,
+      ean: p2.ean || null,
+      zaklad: /ml/.test(p2.na) ? "ml" : "g",
+      na: p2.na,
+      kcal: p2.kcal ?? null,
+      kj: p2.kj ?? null,
+      bilkoviny: p2.bilkoviny ?? null,
+      sacharidy: p2.sacharidy ?? null,
+      cukry: p2.cukry ?? null,
+      tuky: p2.tuky ?? null,
+      nasycene: p2.nasycene ?? null,
+      vlaknina: p2.vlaknina ?? null,
+      sul: p2.sul ?? null,
       prevody: {},
       hustota: null,
       aliasy: [],
-      zdroj: p.zdroj || "etiketa",
-      poznamka: p.poznamka || null,
+      zdroj: p2.zdroj || "etiketa",
+      poznamka: p2.poznamka || null,
       oblibena: false
     }));
   }
@@ -1970,13 +1959,13 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       return { ok: false, reason: "Open Food Facts teď neodpovídá správně (ne JSON). Zkus to za chvíli." };
     }
     if (j.status !== 1 || !j.product) return { ok: false, reason: "Výrobek v Open Food Facts není." };
-    const p = j.product, n = p.nutriments || {};
+    const p2 = j.product, n = p2.nutriments || {};
     const val = (k) => typeof n[k] === "number" && isFinite(n[k]) ? Math.round(n[k] * 1e3) / 1e3 : null;
     const food = {
-      nazev: p.product_name_cs || p.product_name || null,
-      vyrobce: p.brands || null,
+      nazev: p2.product_name_cs || p2.product_name || null,
+      vyrobce: p2.brands || null,
       ean,
-      zaklad: p.nutrition_data_per === "100ml" ? "ml" : "g",
+      zaklad: p2.nutrition_data_per === "100ml" ? "ml" : "g",
       kcal: val("energy-kcal_100g"),
       kj: val("energy-kj_100g"),
       bilkoviny: val("proteins_100g"),
@@ -1987,7 +1976,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       vlaknina: val("fiber_100g"),
       sul: val("salt_100g")
     };
-    return { ok: true, food, baleni: p.quantity || null };
+    return { ok: true, food, baleni: p2.quantity || null };
   }
   async function searchOFF(query, fetchFn = globalThis.fetch) {
     const q = String(query || "").trim();
@@ -2008,7 +1997,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       return { ok: false, reason: "Vyhledávání teď vrátilo nepoužitelnou odpověď (ne JSON – Open Food Facts bývá dočasně nedostupné). Zkus to za chvíli, nebo vyplň ručně." };
     }
     const list = Array.isArray(j.products) ? j.products : [];
-    const results = list.map((p) => ({ code: p.code || null, nazev: p.product_name_cs || p.product_name || null, vyrobce: p.brands || null, baleni: p.quantity || null })).filter((r) => r.nazev);
+    const results = list.map((p2) => ({ code: p2.code || null, nazev: p2.product_name_cs || p2.product_name || null, vyrobce: p2.brands || null, baleni: p2.quantity || null })).filter((r) => r.nazev);
     return { ok: true, results };
   }
 
@@ -2216,8 +2205,8 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) {
-          if (Object.prototype.hasOwnProperty.call(b2, p)) d2[p] = b2[p];
+        for (var p2 in b2) {
+          if (Object.prototype.hasOwnProperty.call(b2, p2)) d2[p2] = b2[p2];
         }
       };
       return _extendStatics(d, b);
@@ -2254,7 +2243,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -2294,7 +2283,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -2325,7 +2314,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -2356,7 +2345,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -3013,7 +3002,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -3214,7 +3203,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -3248,7 +3237,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -3656,7 +3645,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -3690,7 +3679,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -3828,7 +3817,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -3938,7 +3927,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -4033,7 +4022,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -4241,7 +4230,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -4610,7 +4599,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -4761,7 +4750,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -5267,7 +5256,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -5424,7 +5413,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -5636,7 +5625,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -5705,7 +5694,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
       } || function(d2, b2) {
-        for (var p in b2) if (b2.hasOwnProperty(p)) d2[p] = b2[p];
+        for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
       };
       return extendStatics(d, b);
     };
@@ -5910,9 +5899,961 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     }
   }
 
+  // v2/shim/crypto.js
+  var K = new Uint32Array([1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993, 2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987, 1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986, 2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711, 113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411, 3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344, 430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424, 2428436474, 2756734187, 3204031479, 3329325298]);
+  function utf8(s) {
+    const out = [];
+    for (let i = 0; i < s.length; i++) {
+      let c = s.charCodeAt(i);
+      if (c >= 55296 && c <= 56319 && i + 1 < s.length) {
+        const d = s.charCodeAt(i + 1);
+        if (d >= 56320 && d <= 57343) {
+          c = 65536 + (c - 55296 << 10) + (d - 56320);
+          i++;
+        } else c = 65533;
+      } else if (c >= 55296 && c <= 57343) c = 65533;
+      if (c < 128) out.push(c);
+      else if (c < 2048) out.push(192 | c >> 6, 128 | c & 63);
+      else if (c < 65536) out.push(224 | c >> 12, 128 | c >> 6 & 63, 128 | c & 63);
+      else out.push(240 | c >> 18, 128 | c >> 12 & 63, 128 | c >> 6 & 63, 128 | c & 63);
+    }
+    return out;
+  }
+  function sha256(bytes) {
+    const l = bytes.length, n = l + 9 + 63 >> 6 << 6, m = new Uint8Array(n);
+    m.set(bytes);
+    m[l] = 128;
+    const bits = l * 8;
+    const dv = new DataView(m.buffer);
+    dv.setUint32(n - 4, bits >>> 0);
+    dv.setUint32(n - 8, Math.floor(bits / 4294967296));
+    const H = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
+    const W = new Uint32Array(64);
+    const r = (x, k) => x >>> k | x << 32 - k;
+    for (let o = 0; o < n; o += 64) {
+      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const a2 = W[i - 15], b2 = W[i - 2];
+        W[i] = W[i - 16] + (r(a2, 7) ^ r(a2, 18) ^ a2 >>> 3) + W[i - 7] + (r(b2, 17) ^ r(b2, 19) ^ b2 >>> 10) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + (e & f ^ ~e & g) + K[i] + W[i] >>> 0;
+        const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + (a & b ^ a & c ^ b & c) >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = d + t1 >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t2 >>> 0;
+      }
+      H[0] += a;
+      H[1] += b;
+      H[2] += c;
+      H[3] += d;
+      H[4] += e;
+      H[5] += f;
+      H[6] += g;
+      H[7] += h;
+    }
+    return [...H].map((x) => x.toString(16).padStart(8, "0")).join("");
+  }
+  function createHash(alg) {
+    if (alg !== "sha256") throw new Error("podporováno jen sha256");
+    let data = [];
+    return { update(s) {
+      data = data.concat(typeof s === "string" ? utf8(s) : [...s]);
+      return this;
+    }, digest(enc) {
+      if (enc !== "hex") throw new Error("jen hex");
+      return sha256(data);
+    } };
+  }
+  var randomUUID = () => globalThis.crypto.randomUUID();
+  var getRandomValues = (a) => globalThis.crypto.getRandomValues(a);
+
+  // v2/src/ka2.js
+  var APP_TEST = "moje-kalorie-ai-TEST";
+  var SCHEMA = 2;
+  var DB_V2_TEST = "moje-kalorie-ai-v2-TEST";
+  var V2_DB_VERZE = 12;
+  var IDENTITA = { id: "identita", app: "moje-kalorie-ai", schema: 2, role: "v2" };
+  var ZAKAZANE_DB = ["moje-kalorie-ai", "moje-kalorie-ai-v2"];
+  var V2_STORES = {
+    vyrobci: "id",
+    vyrobky: "id",
+    varianty: "id",
+    verze_udaju: "id",
+    baleni: "id",
+    aliasy: "klic",
+    recepty: "klic",
+    jidla: "id",
+    udalosti: "event_id",
+    karantena: "id",
+    prevody: "klic",
+    nazvy: "klic",
+    nastaveni: "klic"
+  };
+  var ZAKLADNI = { g: ["g", 1], dkg: ["g", 10], kg: ["g", 1e3], ml: ["ml", 1], dl: ["ml", 100], l: ["ml", 1e3] };
+  var normNazev = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  var STORES2 = Object.keys(V2_STORES);
+  var ZIVINY = ["kcal", "kj", "bilkoviny", "sacharidy", "cukry", "tuky", "nasycene", "vlaknina", "sul"];
+  var UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  function novyId(rnd = null) {
+    if (!rnd && typeof randomUUID === "function") return randomUUID();
+    const b = new Uint8Array(16);
+    (rnd || getRandomValues)(b);
+    b[6] = b[6] & 15 | 64;
+    b[8] = b[8] & 63 | 128;
+    const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  var jeUuid4 = (s) => typeof s === "string" && UUID4.test(s);
+  function eanPlatny(s) {
+    if (!/^(\d{8}|\d{13})$/.test(s || "")) return false;
+    const d = [...s].map(Number), kontrola = d.pop();
+    const soucet = d.reverse().reduce((a, x, i) => a + x * (i % 2 === 0 ? 3 : 1), 0);
+    return (10 - soucet % 10) % 10 === kontrola;
+  }
+  function cislo(v) {
+    if (v === null || v === void 0 || v === "") return null;
+    const n = typeof v === "number" ? v : Number(String(v).trim().replace(",", "."));
+    if (!Number.isFinite(n) || n < 0) return NaN;
+    return n;
+  }
+  var zaokr = (x) => Math.round(x * 1e9) / 1e9;
+  function kanon(x) {
+    if (Array.isArray(x)) return `[${x.map(kanon).join(",")}]`;
+    if (x && typeof x === "object") return `{${Object.keys(x).sort().filter((k) => x[k] !== void 0).map((k) => JSON.stringify(k) + ":" + kanon(x[k])).join(",")}}`;
+    return JSON.stringify(x);
+  }
+  function otisk(ev) {
+    const { event_id, typ, cas, zarizeni, data } = ev;
+    return createHash("sha256").update(kanon({ event_id, typ, cas, zarizeni, data })).digest("hex");
+  }
+  function udalost(typ, data, zarizeni = "TEST-zarizeni", cas = "2026-12-18T12:00:00.000Z") {
+    return { event_id: novyId(), typ, cas, zarizeni, data };
+  }
+  function kontrolaNazvu(name) {
+    if (ZAKAZANE_DB.includes(name) || !/-TEST$/.test(name || "")) throw new Error(`KA-TEST smí otevřít jen databázi s koncovkou -TEST, ne „${name}“`);
+    if (!/-v2-/.test(name)) throw new Error(`Kód v2 smí otevřít jen databázi v2 (název obsahuje „-v2-“), ne „${name}“`);
+  }
+  function otevri(indexedDB, name = DB_V2_TEST, { prerusUpgrade = false } = {}) {
+    return new Promise((resolve, reject) => {
+      kontrolaNazvu(name);
+      const req = indexedDB.open(name, V2_DB_VERZE);
+      req.onupgradeneeded = (e) => {
+        const db = req.result;
+        if (db.objectStoreNames.contains("foods")) {
+          req.transaction.abort();
+          return;
+        }
+        for (const [s, k] of Object.entries(V2_STORES)) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: k });
+        if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "id" });
+        req.transaction.objectStore("meta").put({ ...IDENTITA, zalozeno_z_verze: e.oldVersion });
+        if (prerusUpgrade) req.transaction.abort();
+      };
+      req.onsuccess = async () => {
+        const db = req.result;
+        try {
+          const t = db.transaction("meta", "readonly");
+          const id = await p(t.objectStore("meta").get("identita"));
+          if (!id || id.app !== IDENTITA.app || id.schema !== IDENTITA.schema || id.role !== "v2") throw new Error("Databáze nemá identitu v2");
+          resolve(new KaTest(db));
+        } catch (e) {
+          db.close();
+          reject(e);
+        }
+      };
+      req.onerror = () => reject(req.error || new Error("otevření v2 selhalo"));
+      req.onblocked = () => reject(new Error("otevření v2 blokováno – databázi drží jiné spojení"));
+    });
+  }
+  var p = (req) => new Promise((res, rej) => {
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+  function hodnotyPro(na100, gramy) {
+    const h = {};
+    for (const k of ZIVINY) h[k] = na100 == null || na100[k] == null || gramy == null ? null : zaokr(na100[k] * gramy / 100);
+    return h;
+  }
+  var uplne = (h) => ["kcal", "bilkoviny", "sacharidy", "tuky"].every((k) => h[k] != null);
+  var KaTest = class {
+    constructor(db) {
+      this.db = db;
+      this.preruseni = null;
+    }
+    zavri() {
+      this.db.close();
+    }
+    async vse(store) {
+      const t = this.db.transaction(store, "readonly");
+      return p(t.objectStore(store).getAll());
+    }
+    async jeden(store, key) {
+      const t = this.db.transaction(store, "readonly");
+      return p(t.objectStore(store).get(key));
+    }
+    // Zpracuje jednu událost atomicky (jedna transakce přes všechna úložiště).
+    zpracuj(ev, { opakovani = false } = {}) {
+      return new Promise((resolve, reject) => {
+        const t = this.db.transaction(STORES2, "readwrite");
+        const S = Object.fromEntries(STORES2.map((s) => [s, t.objectStore(s)]));
+        let vysledek;
+        t.oncomplete = () => resolve(vysledek);
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error || new Error("transakce zrušena"));
+        (async () => {
+          const karantena = async (duvod, detail2 = {}) => {
+            const zaklad = { duvod, event_id: ev && ev.event_id, typ: ev && ev.typ, otisk_udalosti: ev ? createHash("sha256").update(kanon(ev)).digest("hex") : null, detail: detail2 };
+            const k = { id: "k-" + createHash("sha256").update(kanon(zaklad)).digest("hex").slice(0, 32), duvod, event_id: zaklad.event_id, typ: zaklad.typ, detail: detail2 };
+            if (!await p(S.karantena.get(k.id))) await p(S.karantena.put(k));
+            return k;
+          };
+          if (!ev || !jeUuid4(ev.event_id) || typeof ev.typ !== "string" || !ev.data) {
+            await karantena("neplatna_udalost", { event_id: ev && ev.event_id });
+            vysledek = { stav: "karantena", duvod: "neplatna_udalost" };
+            return;
+          }
+          const o = otisk(ev);
+          const drive = await p(S.udalosti.get(ev.event_id));
+          if (drive && !(opakovani && drive.stav === "ceka_na_predka")) {
+            if (drive.otisk === o) {
+              vysledek = { stav: "duplicita" };
+              return;
+            }
+            await karantena("konflikt_obsahu", { puvodni_otisk: drive.otisk, novy_otisk: o });
+            vysledek = { stav: "karantena", duvod: "konflikt_obsahu" };
+            return;
+          }
+          const r = await this.#aplikuj(ev, S);
+          if (this.preruseni) this.preruseni("pred_zapisem_udalosti");
+          let stav = "pouzito", detail = r;
+          if (r.ceka) stav = "ceka_na_predka";
+          else if (r.karantena) {
+            stav = "karantena";
+            const k = await karantena(r.karantena, r.detail);
+            detail = { ...r, karantena_id: k.id };
+          }
+          const { event_id, typ, cas, zarizeni, data } = ev;
+          await p(S.udalosti.put({ event_id, typ, cas, zarizeni, data, otisk: o, stav, poznamka: r.ceka || r.karantena || null }));
+          vysledek = { stav, ...detail };
+        })().catch((e) => {
+          try {
+            t.abort();
+          } catch {
+          }
+          reject(e);
+        });
+      });
+    }
+    async #zalozEntitu(S, store, zaznam) {
+      if (!jeUuid4(zaznam.id)) return { karantena: "neplatne_id", detail: { id: zaznam.id } };
+      const existuje = await p(S[store].get(zaznam.id));
+      if (existuje) return kanon(existuje) === kanon(zaznam) ? { ok: true } : { karantena: "kolize_id", detail: { store, id: zaznam.id } };
+      await p(S[store].put(zaznam));
+      return { ok: true };
+    }
+    // Snímek se počítá VŽDY z verze uvedené v události (zapisovatel ji určil v okamžiku zápisu).
+    // Bez verze_id jen s výslovným bez_udaju:true – jinak by výsledek závisel na pořadí doručení.
+    async #snimek(S, varianta_id, verze_id, gramy, bez_udaju = false, extra = {}) {
+      if (!verze_id && !bez_udaju) return { karantena: "chybi_verze_udaju", detail: { varianta_id } };
+      if (!varianta_id) {
+        if (!bez_udaju) return { karantena: "chybi_varianta", detail: {} };
+        const hodnoty2 = hodnotyPro(null, gramy);
+        return { snimek: { varianta_id: null, verze_id: null, bez_udaju: true, neznama_potravina: true, nazev: extra.nazev || null, gramy, ...extra.mnoz, na100: null, hodnoty: hodnoty2, uplny: false } };
+      }
+      const varianta = await p(S.varianty.get(varianta_id));
+      if (!varianta) return { ceka: `chybí varianta ${varianta_id}` };
+      const vid = bez_udaju ? null : verze_id;
+      const verze = vid ? await p(S.verze_udaju.get(vid)) : null;
+      if (vid && !verze) return { ceka: `chybí verze údajů ${vid}` };
+      if (verze && verze.varianta_id !== varianta_id) return { karantena: "verze_jine_varianty", detail: { varianta_id, verze_id: vid } };
+      const hodnoty = hodnotyPro(verze ? verze.na100 : null, gramy);
+      return { snimek: { varianta_id, verze_id: vid || null, bez_udaju: !vid, nazev: varianta.nazev, gramy, ...extra.mnoz, na100: verze ? verze.na100 : null, hodnoty, uplny: uplne(hodnoty) } };
+    }
+    // Množství → gramy/ml základu varianty. Použitý převod se zamrazí do snímku (S1).
+    // Když převod, hustota nebo velikost balení chybí: gramy = null a důvod v „chybi“ (nikdy tiše 0 ani odhad).
+    async #gramy(S, d, varianta_id) {
+      const m = cislo(d.mnozstvi);
+      if (Number.isNaN(m)) return { karantena: "neplatna_hodnota", detail: { mnozstvi: d.mnozstvi } };
+      const jed = d.baleni_id ? "baleni" : d.jednotka || null;
+      const mnoz = { mnozstvi: m, jednotka: jed };
+      if (m == null) return { gramy: null, mnoz: { ...mnoz, chybi: "množství" } };
+      if (d.baleni_id) {
+        const b = await p(S.baleni.get(d.baleni_id));
+        if (!b) return { ceka: `chybí balení ${d.baleni_id}` };
+        if (b.velikost == null) return { gramy: null, mnoz: { ...mnoz, chybi: "velikost balení" } };
+        return { gramy: zaokr(m * b.velikost), mnoz: { ...mnoz, prevod: { baleni_id: b.id, velikost: b.velikost } } };
+      }
+      const varianta = varianta_id ? await p(S.varianty.get(varianta_id)) : null;
+      const zaklad = varianta ? varianta.zaklad : null;
+      if (!jed || jed === zaklad) return { gramy: m, mnoz: { ...mnoz, jednotka: jed || zaklad } };
+      if (ZAKLADNI[jed]) {
+        const [base, f] = ZAKLADNI[jed];
+        if (!varianta || base === zaklad) return { gramy: zaokr(m * f), mnoz: { ...mnoz, prevod: { nasobek: f } } };
+        const h = await p(S.prevody.get(`${varianta_id}|__hustota`));
+        if (!h) return { gramy: null, mnoz: { ...mnoz, chybi: `hustota (${base} → ${zaklad})` } };
+        const g = base === "ml" ? m * f * h.hodnota : m * f / h.hodnota;
+        return { gramy: zaokr(g), mnoz: { ...mnoz, prevod: { nasobek: f, hustota: h.hodnota } } };
+      }
+      if (!varianta) return { gramy: null, mnoz: { ...mnoz, chybi: `převod 1 ${jed}` } };
+      const pr = await p(S.prevody.get(`${varianta_id}|${jed}`));
+      if (!pr) return { gramy: null, mnoz: { ...mnoz, chybi: `převod 1 ${jed}` } };
+      return { gramy: zaokr(m * pr.hodnota), mnoz: { ...mnoz, prevod: { [jed]: pr.hodnota } } };
+    }
+    async #aplikuj(ev, S) {
+      const d = ev.data;
+      switch (ev.typ) {
+        case "VYROBCE_ZALOZEN":
+          return this.#zalozEntitu(S, "vyrobci", { id: d.id, nazev: d.nazev });
+        case "VYROBEK_ZALOZEN":
+          if (d.vyrobce_id && !await p(S.vyrobci.get(d.vyrobce_id))) return { ceka: `chybí výrobce ${d.vyrobce_id}` };
+          return this.#zalozEntitu(S, "vyrobky", { id: d.id, vyrobce_id: d.vyrobce_id || null, nazev: d.nazev, druh: d.druh || "vyrobek" });
+        case "VARIANTA_ZALOZENA": {
+          if (!await p(S.vyrobky.get(d.vyrobek_id))) return { ceka: `chybí výrobek ${d.vyrobek_id}` };
+          const ex = await p(S.varianty.get(d.id));
+          const z = { id: d.id, vyrobek_id: d.vyrobek_id, nazev: d.nazev, vlastnosti: d.vlastnosti || {}, zaklad: d.zaklad === "ml" ? "ml" : "g", aktualni_verze_id: ex ? ex.aktualni_verze_id : null };
+          return this.#zalozEntitu(S, "varianty", z);
+        }
+        case "VERZE_UDAJU_PRIDANA": {
+          const varianta = await p(S.varianty.get(d.varianta_id));
+          if (!varianta) return { ceka: `chybí varianta ${d.varianta_id}` };
+          const na100 = {};
+          for (const k of ZIVINY) {
+            const v = cislo(d.na100 ? d.na100[k] : null);
+            if (Number.isNaN(v)) return { karantena: "neplatna_hodnota", detail: { zivina: k, hodnota: d.na100[k] } };
+            na100[k] = v;
+          }
+          const verze = { id: d.id, varianta_id: d.varianta_id, cislo: d.cislo, platnost_od: d.platnost_od || null, puvod: d.puvod || "TEST", na100, ...d.poznamka ? { poznamka: d.poznamka } : {} };
+          const ostatni = (await p(S.verze_udaju.getAll())).filter((x) => x.varianta_id === d.varianta_id && x.cislo === d.cislo && x.id !== d.id);
+          if (ostatni.length) return { karantena: "kolize_verze", detail: { varianta_id: d.varianta_id, cislo: d.cislo } };
+          const r = await this.#zalozEntitu(S, "verze_udaju", verze);
+          if (!r.ok) return r;
+          const akt = varianta.aktualni_verze_id ? await p(S.verze_udaju.get(varianta.aktualni_verze_id)) : null;
+          if (!akt || akt.cislo < d.cislo) await p(S.varianty.put({ ...varianta, aktualni_verze_id: d.id }));
+          return { ok: true };
+        }
+        case "BALENI_ZALOZENO": {
+          if (!await p(S.varianty.get(d.varianta_id))) return { ceka: `chybí varianta ${d.varianta_id}` };
+          const vel = cislo(d.velikost);
+          if (Number.isNaN(vel) || vel === 0) return { karantena: "neplatna_hodnota", detail: { velikost: d.velikost } };
+          return this.#zalozEntitu(S, "baleni", { id: d.id, varianta_id: d.varianta_id, velikost: vel, jednotka: d.jednotka || "g" });
+        }
+        case "ALIAS_PRIRAZEN": {
+          const typ = d.typ, hodnota = String(d.hodnota ?? "").trim();
+          if (typ === "ean") {
+            if (!eanPlatny(hodnota)) return { karantena: "neplatny_ean", detail: { hodnota } };
+            if (d.entita_typ !== "baleni") return { karantena: "ean_jen_pro_baleni", detail: { entita_typ: d.entita_typ } };
+          }
+          const store = { baleni: "baleni", varianta: "varianty", vyrobek: "vyrobky", vyrobce: "vyrobci" }[d.entita_typ];
+          if (!store) return { karantena: "neznamy_typ_entity", detail: { entita_typ: d.entita_typ } };
+          if (!await p(S[store].get(d.entita_id))) return { ceka: `chybí ${d.entita_typ} ${d.entita_id}` };
+          const klic = `${typ}:${hodnota}`;
+          const ex = await p(S.aliasy.get(klic));
+          if (!ex) {
+            await p(S.aliasy.put({ klic, typ, hodnota, entita_typ: d.entita_typ, entita_id: d.entita_id, kandidati: [d.entita_id] }));
+            return { ok: true };
+          }
+          if (ex.kandidati.includes(d.entita_id)) {
+            if (ex.kandidati.length === 1) return { ok: true };
+            return { karantena: "kolize_aliasu", detail: { klic, kandidati: ex.kandidati } };
+          }
+          await p(S.aliasy.put({ ...ex, sporny: true, kandidati: [...ex.kandidati, d.entita_id].sort() }));
+          return { karantena: "kolize_aliasu", detail: { klic, kandidati: [...ex.kandidati, d.entita_id].sort() } };
+        }
+        case "JIDLO_ZAPSANO": {
+          if (!jeUuid4(d.jidlo_id)) return { karantena: "neplatne_id", detail: { id: d.jidlo_id } };
+          if (d.varianta_id && !await p(S.varianty.get(d.varianta_id))) return { ceka: `chybí varianta ${d.varianta_id}` };
+          const g = await this.#gramy(S, d, d.varianta_id);
+          if (g.ceka || g.karantena) return g;
+          const s = await this.#snimek(S, d.varianta_id || null, d.verze_id, g.gramy, d.bez_udaju === true, { nazev: d.nazev, mnoz: g.mnoz });
+          if (s.ceka || s.karantena) return s;
+          if (d.zpetne_doplneno === true) s.snimek.zpetne_doplneno = true;
+          const zaznam = { id: d.jidlo_id, datum: d.datum, chod: d.chod || null, baleni_id: d.baleni_id || null, jednotka: d.jednotka || null, nazev: d.nazev || null, mnozstvi: d.mnozstvi, snimek: s.snimek, revize: [], event_id: ev.event_id };
+          const ex = await p(S.jidla.get(d.jidlo_id));
+          if (ex) return { karantena: "kolize_id", detail: { store: "jidla", id: d.jidlo_id } };
+          await p(S.jidla.put(zaznam));
+          return { ok: true };
+        }
+        case "JIDLO_OPRAVENO": {
+          const ex = await p(S.jidla.get(d.jidlo_id));
+          if (!ex) return { ceka: `chybí jídlo ${d.jidlo_id}` };
+          if (ex.revize.some((r) => r.event_id === ev.event_id) || ex.event_id === ev.event_id) return { ok: true };
+          const novy = { ...ex, ..."mnozstvi" in d ? { mnozstvi: d.mnozstvi } : {}, ..."baleni_id" in d ? { baleni_id: d.baleni_id } : {}, ..."jednotka" in d ? { jednotka: d.jednotka } : {} };
+          const vid = d.varianta_id || ex.snimek.varianta_id;
+          if (vid && !await p(S.varianty.get(vid))) return { ceka: `chybí varianta ${vid}` };
+          const g = await this.#gramy(S, novy, vid);
+          if (g.ceka || g.karantena) return g;
+          const s = await this.#snimek(S, vid, d.varianta_id ? d.verze_id : d.verze_id || ex.snimek.verze_id, g.gramy, d.varianta_id ? d.bez_udaju === true : !ex.snimek.verze_id, { nazev: ex.nazev, mnoz: g.mnoz });
+          if (s.ceka || s.karantena) return s;
+          const revize = [...ex.revize, { event_id: ex.event_id, snimek: ex.snimek, mnozstvi: ex.mnozstvi, baleni_id: ex.baleni_id, nahrazeno: ev.cas }];
+          await p(S.jidla.put({ ...novy, snimek: s.snimek, revize, event_id: ev.event_id }));
+          return { ok: true };
+        }
+        case "RECEPT_ULOZEN": {
+          if (!jeUuid4(d.recept_id)) return { karantena: "neplatne_id", detail: { id: d.recept_id } };
+          const suroviny = [];
+          for (const sr of d.suroviny || []) {
+            if (!sr.varianta_id) return { karantena: "chybi_varianta", detail: {} };
+            if (!await p(S.varianty.get(sr.varianta_id))) return { ceka: `chybí varianta ${sr.varianta_id}` };
+            const g = await this.#gramy(S, sr, sr.varianta_id);
+            if (g.ceka || g.karantena) return g;
+            const s = await this.#snimek(S, sr.varianta_id, sr.verze_id, g.gramy, sr.bez_udaju === true, { mnoz: g.mnoz });
+            if (s.ceka || s.karantena) return s;
+            suroviny.push(s.snimek);
+          }
+          const soucet = {};
+          for (const k of ZIVINY) soucet[k] = suroviny.some((s) => s.hodnoty[k] == null) ? null : zaokr(suroviny.reduce((a, s) => a + s.hodnoty[k], 0));
+          const duvody = [];
+          for (const tk of d.tekutiny || []) if (tk.ma_ziviny && ["odstraneno", "castecne", "nezname"].includes(tk.nalozeni)) duvody.push(`${tk.popis}: ${tk.nalozeni}, ztráta živin neznámá`);
+          const stav = suroviny.some((s) => !s.uplny) ? "neuplny" : duvody.length ? "nejisty" : "uplny";
+          const vh = cislo(d.vysledna_hmotnost);
+          if (Number.isNaN(vh)) return { karantena: "neplatna_hodnota", detail: { vysledna_hmotnost: d.vysledna_hmotnost } };
+          const na100 = vh ? Object.fromEntries(ZIVINY.map((k) => [k, soucet[k] == null ? null : zaokr(soucet[k] / vh * 100)])) : null;
+          const zaznam = { klic: `${d.recept_id}#${d.verze}`, recept_id: d.recept_id, verze: d.verze, nazev: d.nazev, suroviny, tekutiny: d.tekutiny || [], vysledna_hmotnost: vh, vysledek: { soucet, na100, stav, duvody } };
+          const ex = await p(S.recepty.get(zaznam.klic));
+          if (ex) return kanon(ex) === kanon(zaznam) ? { ok: true } : { karantena: "kolize_verze", detail: { klic: zaznam.klic } };
+          await p(S.recepty.put(zaznam));
+          return { ok: true };
+        }
+        case "PREVOD_PRIDAN":
+        // S1: 1 jednotka = X g/ml základu varianty (jednotka '__hustota' = g na 1 ml)
+        case "PREVOD_ZMENEN": {
+          if (!await p(S.varianty.get(d.varianta_id))) return { ceka: `chybí varianta ${d.varianta_id}` };
+          const jed = d.jednotka;
+          if (!jed || ZAKLADNI[jed]) return { karantena: "neplatna_jednotka", detail: { jednotka: jed } };
+          const h = cislo(d.hodnota);
+          if (h == null || Number.isNaN(h) || h === 0) return { karantena: "neplatna_hodnota", detail: { hodnota: d.hodnota } };
+          const klic = `${d.varianta_id}|${jed}`;
+          const ex = await p(S.prevody.get(klic));
+          if (ev.typ === "PREVOD_PRIDAN" && ex) return ex.hodnota === h ? { ok: true } : { karantena: "kolize_prevodu", detail: { klic, plati: ex.hodnota, navrzeno: h } };
+          if (ev.typ === "PREVOD_ZMENEN" && !ex) return { ceka: `převod ${klic} ještě neexistuje` };
+          await p(S.prevody.put({ klic, varianta_id: d.varianta_id, jednotka: jed, hodnota: h, puvod: d.puvod || "TEST", historie: ex ? [...ex.historie, { hodnota: ex.hodnota, event_id: ex.event_id }] : [], event_id: ev.event_id }));
+          return { ok: true };
+        }
+        case "NAZEV_NAUCEN": {
+          if (!await p(S.varianty.get(d.varianta_id))) return { ceka: `chybí varianta ${d.varianta_id}` };
+          const klic = normNazev(d.nazev);
+          if (!klic) return { karantena: "neplatna_hodnota", detail: { nazev: d.nazev } };
+          const tvaryUdalosti = d.tvary === void 0 ? [d.nazev] : d.tvary;
+          if (!Array.isArray(tvaryUdalosti) || !tvaryUdalosti.includes(d.nazev) || tvaryUdalosti.some((t) => typeof t !== "string" || normNazev(t) !== klic)) return { karantena: "neplatna_hodnota", detail: { nazev: d.nazev, tvary: d.tvary } };
+          const ex = await p(S.nazvy.get(klic));
+          const kandidati = [.../* @__PURE__ */ new Set([...ex ? ex.kandidati : [], d.varianta_id])].sort();
+          const tvary = [.../* @__PURE__ */ new Set([...ex ? ex.tvary : [], ...tvaryUdalosti])].sort((x, y) => x < y ? -1 : x > y ? 1 : 0);
+          await p(S.nazvy.put({ klic, tvary, kandidati }));
+          return { ok: true };
+        }
+        case "NASTAVENI_ZMENENO": {
+          if (!d.klic) return { karantena: "neplatna_hodnota", detail: { klic: d.klic } };
+          await p(S.nastaveni.put({ klic: d.klic, hodnota: d.hodnota, event_id: ev.event_id }));
+          return { ok: true };
+        }
+        default:
+          return { karantena: "neznamy_typ_udalosti", detail: { typ: ev.typ } };
+      }
+    }
+    // Zapisovatel (aplikace) určí verzi údajů v okamžiku zápisu a uloží ji do události.
+    async zapisJidlo(data, zarizeni = "TEST-zarizeni") {
+      const varianta = await this.jeden("varianty", data.varianta_id);
+      if (!varianta) throw new Error("Neznámá varianta");
+      const ev = udalost("JIDLO_ZAPSANO", { jidlo_id: novyId(), ...data, ...varianta.aktualni_verze_id ? { verze_id: varianta.aktualni_verze_id } : { bez_udaju: true } }, zarizeni, (/* @__PURE__ */ new Date()).toISOString());
+      return { ev, vysledek: await this.zpracuj(ev) };
+    }
+    // znovu zkusí události čekající na předka, dokud se něco mění
+    async dozpracuj() {
+      for (let kolo = 0; kolo < 50; kolo++) {
+        const cekajici = (await this.vse("udalosti")).filter((u) => u.stav === "ceka_na_predka");
+        let posun = 0;
+        for (const u of cekajici) {
+          const r = await this.zpracuj(u, { opakovani: true });
+          if (r.stav !== "ceka_na_predka") posun++;
+        }
+        if (!posun) return cekajici.length;
+      }
+      return -1;
+    }
+    async importuj(soubor) {
+      if (!soubor || soubor.app !== APP_TEST) throw new Error(`Soubor není z KA-TEST (app = „${soubor && soubor.app}“), import odmítnut`);
+      if (soubor.schema !== SCHEMA || !Array.isArray(soubor.udalosti)) throw new Error("Neplatný formát souboru KA-TEST");
+      const pocty = { pouzito: 0, duplicita: 0, karantena: 0, ceka_na_predka: 0 };
+      for (const ev of soubor.udalosti) pocty[(await this.zpracuj(ev)).stav]++;
+      pocty.stale_ceka = await this.dozpracuj();
+      return pocty;
+    }
+    async exportuj() {
+      const udalosti = (await this.vse("udalosti")).map(({ event_id, typ, cas, zarizeni, data }) => ({ event_id, typ, cas, zarizeni, data }));
+      return { app: APP_TEST, schema: SCHEMA, verze: 2, poznamka: "TEST – jen vymyšlená data", udalosti };
+    }
+    async najdiAlias(typ, hodnota) {
+      const a = await this.jeden("aliasy", `${typ}:${hodnota}`);
+      if (!a) return { stav: "nenalezeno" };
+      if (a.sporny) return { stav: "sporne", kandidati: a.kandidati };
+      return { stav: "nalezeno", entita_typ: a.entita_typ, entita_id: a.entita_id };
+    }
+    // S2/S6: vyhledání podle naučeného názvu i názvu varianty. Nikdy nevybírá sám, když je kandidátů víc.
+    async najdiNazev(nazev) {
+      const k = normNazev(nazev);
+      const z = new Set((await this.jeden("nazvy", k) || { kandidati: [] }).kandidati);
+      for (const v of await this.vse("varianty")) if (normNazev(v.nazev) === k) z.add(v.id);
+      const kandidati = [...z].sort();
+      return kandidati.length === 0 ? { stav: "nenalezeno" } : kandidati.length === 1 ? { stav: "nalezeno", varianta_id: kandidati[0] } : { stav: "vice", kandidati };
+    }
+    // S6: položka z importu (např. novinky) se podle názvu NIKDY nesloučí sama. Shoda názvu = jen návrh pro uživatele.
+    async parujPolozku(polozka) {
+      if (polozka.ean) {
+        const a = await this.najdiAlias("ean", polozka.ean);
+        if (a.stav !== "nenalezeno") return { akce: "shoda_ean", ...a };
+      }
+      const n = await this.najdiNazev(polozka.nazev);
+      if (n.stav === "nenalezeno") return { akce: "nova" };
+      return { akce: "navrh_k_potvrzeni", kandidati: n.kandidati || [n.varianta_id] };
+    }
+    // S10: volitelný „export pro starou verzi“ (formát KA v1) jen pro návrat. Hodnoty se berou ZE SNÍMKŮ:
+    // každá použitá verze údajů = samostatná potravina, ať stará KA nepřepočítá stará jídla podle novější etikety.
+    // Názvy dostanou značku [v2], ať je importMerge staré KA nespáruje podle názvu s jinou potravinou.
+    async exportProStarouVerzi() {
+      const verze = new Map((await this.vse("verze_udaju")).map((v) => [v.id, v]));
+      const varianty = new Map((await this.vse("varianty")).map((v) => [v.id, v]));
+      const prevody = await this.vse("prevody");
+      const foods = /* @__PURE__ */ new Map();
+      const entries = [];
+      const ztraty = /* @__PURE__ */ new Set();
+      const foodPro = (sn) => {
+        const v = verze.get(sn.verze_id), va = varianty.get(sn.varianta_id);
+        const id = `f-v2-${sn.verze_id}`;
+        if (!foods.has(id)) {
+          const akt = va.aktualni_verze_id === sn.verze_id;
+          const f = { id, nazev: `${va.nazev}${akt ? "" : ` (údaje verze ${v.cislo})`} [v2]`, vyrobce: null, ean: null, zaklad: va.zaklad, na: va.zaklad === "ml" ? "100 ml" : "100 g", prevody: {}, hustota: null, aliasy: [], zdroj: `v2 export (${v.puvod})`, poznamka: "Z návratu z verze 2. Hodnoty = zamrazený snímek.", oblibena: false };
+          for (const k of ZIVINY) f[k] = sn.na100[k];
+          for (const pr of prevody.filter((x) => x.varianta_id === sn.varianta_id)) {
+            if (pr.jednotka === "__hustota") f.hustota = pr.hodnota;
+            else f.prevody[pr.jednotka] = pr.hodnota;
+          }
+          foods.set(id, f);
+        }
+        return id;
+      };
+      for (const j of await this.vse("jidla")) {
+        const sn = j.snimek;
+        if (j.revize.length) ztraty.add("historie oprav jídel (revize)");
+        const e = { id: `e-v2-${j.id}`, date: j.datum, meal: j.chod || "obed", name: sn.nazev || j.nazev || "", value: null, unit: null, gramy: sn.gramy, poradi: 0, createdAt: "2026-12-18T00:00:00.000Z" };
+        e.foodId = sn.verze_id ? foodPro(sn) : null;
+        if (sn.gramy == null) {
+          e.gramy = null;
+          ztraty.add("důvod chybějícího množství (převod/balení)");
+        }
+        entries.push(e);
+      }
+      for (const va of varianty.values()) if (va.aktualni_verze_id) foodPro({ varianta_id: va.id, verze_id: va.aktualni_verze_id, na100: verze.get(va.aktualni_verze_id).na100 });
+      if ((await this.vse("recepty")).length) ztraty.add("recepty");
+      if ((await this.vse("karantena")).length) ztraty.add("karanténa");
+      ztraty.add("výrobci, balení a EAN, verze údajů jako historie");
+      return { app: "moje-kalorie-ai", verze: 1, exportovano: (/* @__PURE__ */ new Date()).toISOString(), puvod: "KA-TEST v2 → návrat", poznamka: "TEST – jen vymyšlená data. Importovat jen „Sloučit“, nikdy „Obnovit – nahradit vše“.", foods: [...foods.values()], entries, settings: [], ztraty: [...ztraty] };
+    }
+    async den(datum) {
+      const jidla = (await this.vse("jidla")).filter((j) => j.datum === datum);
+      const soucet = {};
+      const chybi = {};
+      for (const k of ZIVINY) {
+        soucet[k] = 0;
+        for (const j of jidla) {
+          const v = j.snimek.hodnoty[k];
+          if (v == null) chybi[k] = (chybi[k] || 0) + 1;
+          else soucet[k] += v;
+        }
+        soucet[k] = zaokr(soucet[k]);
+      }
+      return { pocet: jidla.length, soucet, chybi, uplny: Object.keys(chybi).length === 0 };
+    }
+    async vypis() {
+      const o = {};
+      for (const s of STORES2) o[s] = (await this.vse(s)).length;
+      return o;
+    }
+  };
+
+  // v2/src/prevod.js
+  var ZIVINY2 = ["kcal", "kj", "bilkoviny", "sacharidy", "cukry", "tuky", "nasycene", "vlaknina", "sul"];
+  var ZNAME_FOOD = /* @__PURE__ */ new Set(["id", "nazev", "vyrobce", "ean", "baleni", "zaklad", "na", ...ZIVINY2, "prevody", "hustota", "aliasy", "zdroj", "poznamka", "oblibena", "upraveno", "stav"]);
+  var ZNAME_ENTRY = /* @__PURE__ */ new Set(["id", "date", "meal", "foodId", "name", "value", "unit", "gramy", "poradi", "createdAt", "rawName"]);
+  var ZNAME_SEKCE = /* @__PURE__ */ new Set(["app", "verze", "exportovano", "foods", "entries", "settings"]);
+  function detId(...casti) {
+    const h = createHash("sha256").update("ka-v1-prevod|" + casti.join("|")).digest("hex").split("");
+    h[12] = "4";
+    h[16] = "89ab"[parseInt(h[16], 16) & 3];
+    const x = h.join("");
+    return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
+  }
+  var norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  var sha2562 = (text) => createHash("sha256").update(text).digest("hex");
+  function puvodZeZdroje(z) {
+    const t = norm(z);
+    if (/etiket/.test(t)) return "ETIKETA";
+    if (/open food facts|\boff\b/.test(t)) return "DATABAZE_OFF";
+    if (/usda|obecn/.test(t)) return "DATABAZE_OBECNA";
+    if (/odhad/.test(t)) return "ODHAD";
+    return "NEZNAMY";
+  }
+  var zakladV1 = (f) => f.zaklad === "ml" || /ml/.test(f.na || "") ? "ml" : "g";
+  function velikostBaleni(text, zaklad) {
+    const m = String(text || "").replace(",", ".").match(/^\s*(\d+(?:\.\d+)?)\s*([a-zA-Z]+)\s*$/);
+    if (!m) return null;
+    const u = UNITS[m[2].toLowerCase()] || UNITS[m[2]];
+    if (!u || !u.base || u.base !== zaklad) return null;
+    return Number(m[1]) * u.f;
+  }
+  function prevedV1(text) {
+    const vstup = JSON.parse(text);
+    if (!vstup || vstup.app !== "moje-kalorie-ai") throw new Error("Soubor není záloha Kalorie AI v1");
+    if (!(vstup.verze <= 1) || !Array.isArray(vstup.foods) || !Array.isArray(vstup.entries)) throw new Error("Nepodporovaná verze nebo chybí potraviny/záznamy");
+    const ev = [];
+    const P = { nepodporovane_sekce: [], neznama_pole: {}, duplicitni_id_potravin: [], duplicitni_id_jidel: [], visici_vazby: [], jidla_bez_potraviny: 0, vynechane_prevody: [], sloucene_nazvy: 0, pocty: {} };
+    const e = (typ, klic, data, cas) => ev.push({ event_id: detId(typ, klic), typ, cas: cas || null, zarizeni: "prevod-v1", data });
+    for (const k of Object.keys(vstup)) if (!ZNAME_SEKCE.has(k)) P.nepodporovane_sekce.push(k);
+    const pole = (obj, zname, kde) => {
+      for (const k of Object.keys(obj)) if (!zname.has(k)) P.neznama_pole[`${kde}.${k}`] = (P.neznama_pole[`${kde}.${k}`] || 0) + 1;
+    };
+    const foods = /* @__PURE__ */ new Map();
+    for (const f of vstup.foods) {
+      if (foods.has(f.id)) P.duplicitni_id_potravin.push(f.id);
+      else foods.set(f.id, f);
+    }
+    const mapa = /* @__PURE__ */ new Map();
+    const vyrobci = /* @__PURE__ */ new Map();
+    for (const f of vstup.foods) {
+      pole(f, ZNAME_FOOD, "foods");
+      const zaklad = zakladV1(f);
+      const ids = { vyrobek: detId("vyrobek", f.id), varianta: detId("varianta", f.id), verze: detId("verze", f.id), baleni: detId("baleni", f.id) };
+      if (!mapa.has(f.id)) mapa.set(f.id, { ...ids, zaklad });
+      let vyrobce_id = null;
+      if (f.vyrobce) {
+        const k = norm(f.vyrobce);
+        vyrobce_id = detId("vyrobce", k);
+        if (!vyrobci.has(k)) {
+          vyrobci.set(k, 1);
+          e("VYROBCE_ZALOZEN", "vyrobce|" + k, { id: vyrobce_id, nazev: f.vyrobce });
+        }
+      }
+      e("VYROBEK_ZALOZEN", "vyrobek|" + f.id, { id: ids.vyrobek, vyrobce_id, nazev: f.nazev, druh: "vyrobek" }, f.upraveno);
+      const v1 = Object.fromEntries(["id", "na", "zdroj", "poznamka", "oblibena", "upraveno", "stav", "baleni"].filter((k) => f[k] !== void 0 && f[k] !== null).map((k) => [k, f[k]]));
+      e("VARIANTA_ZALOZENA", "varianta|" + f.id, { id: ids.varianta, vyrobek_id: ids.vyrobek, nazev: f.nazev, zaklad, vlastnosti: { v1 } }, f.upraveno);
+      e("VERZE_UDAJU_PRIDANA", "verze|" + f.id, { id: ids.verze, varianta_id: ids.varianta, cislo: 1, puvod: puvodZeZdroje(f.zdroj), poznamka: f.zdroj ? `v1 zdroj: ${f.zdroj}` : null, na100: Object.fromEntries(ZIVINY2.map((k) => [k, f[k] ?? null])) }, f.upraveno);
+      e("ALIAS_PRIRAZEN", "stare_id|" + f.id, { typ: "stare_id", hodnota: f.id, entita_typ: "varianta", entita_id: ids.varianta });
+      if (f.ean) {
+        e("BALENI_ZALOZENO", "baleni|" + f.id, { id: ids.baleni, varianta_id: ids.varianta, velikost: velikostBaleni(f.baleni, zaklad), jednotka: zaklad });
+        e("ALIAS_PRIRAZEN", "ean|" + f.id, { typ: "ean", hodnota: String(f.ean).trim(), entita_typ: "baleni", entita_id: ids.baleni });
+      }
+      for (const [jed, g] of Object.entries(f.prevody || {})) {
+        if (!UNITS[jed] || UNITS[jed].base) {
+          P.vynechane_prevody.push(`${f.id}:${jed}`);
+          continue;
+        }
+        e("PREVOD_PRIDAN", `prevod|${f.id}|${jed}`, { varianta_id: ids.varianta, jednotka: jed, hodnota: g, puvod: "v1" });
+      }
+      if (f.hustota != null) e("PREVOD_PRIDAN", `prevod|${f.id}|__hustota`, { varianta_id: ids.varianta, jednotka: "__hustota", hodnota: f.hustota, puvod: "v1" });
+      const skupiny = /* @__PURE__ */ new Map();
+      for (const a of f.aliasy || []) {
+        const k = norm(a);
+        if (!skupiny.has(k)) skupiny.set(k, []);
+        const sk = skupiny.get(k);
+        if (!sk.includes(a)) sk.push(a);
+      }
+      for (const [k, skupina] of skupiny) {
+        const tvary = [...skupina].sort((x, y) => x < y ? -1 : x > y ? 1 : 0);
+        if (tvary.length > 1) {
+          P.sloucene_nazvy += tvary.length - 1;
+          e("NAZEV_NAUCEN", `nazev|${f.id}|${k}|${sha2562(JSON.stringify(tvary))}`, { nazev: tvary[0], tvary, varianta_id: ids.varianta });
+        } else e("NAZEV_NAUCEN", `nazev|${f.id}|${k}`, { nazev: tvary[0], varianta_id: ids.varianta });
+      }
+    }
+    for (const s of vstup.settings || []) e("NASTAVENI_ZMENENO", "nastaveni|" + s.id, { klic: s.id, hodnota: s.value });
+    const videna = /* @__PURE__ */ new Set();
+    for (const x of vstup.entries) {
+      pole(x, ZNAME_ENTRY, "entries");
+      if (videna.has(x.id)) P.duplicitni_id_jidel.push(x.id);
+      videna.add(x.id);
+      const m = x.foodId ? mapa.get(x.foodId) : null;
+      if (x.foodId && !m) P.visici_vazby.push(x.id);
+      if (!m) P.jidla_bez_potraviny++;
+      const mnoz = x.gramy != null ? { mnozstvi: x.gramy, jednotka: m ? m.zaklad : null } : x.value != null && x.unit ? { mnozstvi: x.value, jednotka: x.unit } : { mnozstvi: null, jednotka: x.unit || null };
+      const d = { jidlo_id: detId("jidlo", x.id), datum: x.date, chod: x.meal || null, nazev: x.name || null, zpetne_doplneno: true, ...mnoz };
+      if (m) Object.assign(d, { varianta_id: m.varianta, verze_id: m.verze });
+      else d.bez_udaju = true;
+      e("JIDLO_ZAPSANO", "jidlo|" + x.id, d, x.createdAt);
+    }
+    P.pocty = { potraviny: foods.size, jidla: videna.size, nastaveni: (vstup.settings || []).length, udalosti: ev.length };
+    return { udalosti: ev, protokol: P, mapa: Object.fromEntries(mapa) };
+  }
+
+  // v2/src/kontrola.js
+  var HLAVNI = ["kcal", "bilkoviny", "tuky", "sacharidy", "vlaknina"];
+  var V1_KLICE = ["kcal", "bilkoviny", "sacharidy", "tuky", "vlaknina", "cukry", "nasycene", "sul"];
+  var ZNAME_DUVODY = /* @__PURE__ */ new Set(["neplatna_udalost", "konflikt_obsahu", "kolize_id", "kolize_aliasu", "neplatny_ean", "ean_jen_pro_baleni", "neplatne_id", "neplatna_hodnota", "kolize_verze", "chybi_verze_udaju", "verze_jine_varianty", "kolize_prevodu", "neplatna_jednotka", "chybi_varianta", "neznamy_typ_udalosti", "neznamy_typ_entity"]);
+  var TOLERANCE = 1e-6;
+  async function kontrolaPrevodu({ vstupText, shaPred, db, prevod }) {
+    const R = [];
+    const radek = (kontrola, ok, skutecnost, poznamka = "") => R.push({ kontrola, ok: !!ok, skutecnost, poznamka });
+    const v1 = JSON.parse(vstupText);
+    const foods = /* @__PURE__ */ new Map();
+    for (const f of v1.foods) if (!foods.has(f.id)) foods.set(f.id, f);
+    const entries = /* @__PURE__ */ new Map();
+    for (const x of v1.entries) if (!entries.has(x.id)) entries.set(x.id, x);
+    const jidla = new Map((await db.vse("jidla")).map((j) => [j.id, j]));
+    const aliasy = await db.vse("aliasy");
+    const karantena = await db.vse("karantena");
+    const udalosti = await db.vse("udalosti");
+    const mapa = prevod.mapa;
+    const P = prevod.protokol;
+    radek("Integrita vstupu (sha256 před = po)", shaPred === sha2562(vstupText), sha2562(vstupText).slice(0, 16));
+    radek("Duplicitní ID ve vstupu", P.duplicitni_id_potravin.length + P.duplicitni_id_jidel.length === 0, `potraviny ${P.duplicitni_id_potravin.length}, jídla ${P.duplicitni_id_jidel.length}`, "nenulové = vstup není běžná záloha v1 → stop");
+    const stare = new Set(aliasy.filter((a) => a.typ === "stare_id" && !a.sporny).map((a) => a.hodnota));
+    radek("Počet potravin (v1 = varianty se starým ID)", [...foods.keys()].every((id) => stare.has(id)) && stare.size === foods.size, `${foods.size} → ${stare.size}`);
+    radek("Počet jídel", jidla.size === entries.size, `${entries.size} → ${jidla.size}`);
+    const ceka = udalosti.filter((u) => u.stav === "ceka_na_predka");
+    radek("Žádná událost nečeká na předka", ceka.length === 0, String(ceka.length), ceka.slice(0, 3).map((u) => u.poznamka).join("; "));
+    const dny = [...new Set([...entries.values()].map((x) => x.date))].sort();
+    let spatnePocty = 0, spatneZiviny = [], spatneChybi = [];
+    for (const den of dny) {
+      const e1 = [...entries.values()].filter((x) => x.date === den);
+      const { total, missing } = sumEntries(e1.map((x) => computeEntry(x, foods.get(x.foodId))));
+      const d2 = await db.den(den);
+      if (d2.pocet !== e1.length) spatnePocty++;
+      for (const k of HLAVNI) {
+        const a = total[k] ?? 0, b = d2.soucet[k];
+        if (!(Math.abs(a - b) <= TOLERANCE)) spatneZiviny.push(`${den} ${k}: v1 ${a} × v2 ${b}`);
+      }
+      for (const k of V1_KLICE) if ((missing[k] || 0) !== (d2.chybi[k] || 0)) spatneChybi.push(`${den} ${k}: v1 ${missing[k] || 0} × v2 ${d2.chybi[k] || 0}`);
+    }
+    radek("Jídla po dnech (počet)", spatnePocty === 0, `${dny.length} dnů, rozdílných ${spatnePocty}`);
+    radek(`kcal, bílkoviny, tuky, sacharidy, vláknina po dnech (≤ ${TOLERANCE})`, spatneZiviny.length === 0, `${dny.length * HLAVNI.length} porovnání, rozdílů ${spatneZiviny.length}`, spatneZiviny.slice(0, 3).join("; "));
+    radek("Neúplné hodnoty po dnech (nic se nedopočítalo)", spatneChybi.length === 0, `rozdílů ${spatneChybi.length}`, spatneChybi.slice(0, 3).join("; "));
+    const rec = (await db.vse("recepty")).length;
+    radek("Recepty (v1 je nemá → 0)", rec === 0, String(rec), P.nepodporovane_sekce.length ? `nepřevedené sekce vstupu: ${P.nepodporovane_sekce.join(", ")}` : "");
+    let vazby = 0;
+    for (const x of entries.values()) {
+      const j = jidla.get(detId("jidlo", x.id));
+      const m = x.foodId ? mapa[x.foodId] : null;
+      if (!j) {
+        vazby++;
+        continue;
+      }
+      if (m ? j.snimek.varianta_id !== m.varianta || j.snimek.verze_id !== m.verze : !j.snimek.neznama_potravina) vazby++;
+    }
+    radek("Vazby jídlo → potravina 1:1 (bez potraviny = „neznámá potravina“)", vazby === 0, `chybných ${vazby}, bez potraviny ${P.jidla_bez_potraviny} (z toho visících ${P.visici_vazby.length})`);
+    let eanNe = 0, prevNe = 0, nazNe = 0;
+    for (const f of foods.values()) {
+      const m = mapa[f.id];
+      if (f.ean) {
+        const a = aliasy.find((x) => x.klic === `ean:${String(f.ean).trim()}`);
+        const ok = a && a.kandidati.includes(m.baleni);
+        const vysv = karantena.some((k) => k.duvod === "neplatny_ean" && k.detail.hodnota === String(f.ean).trim() || k.duvod === "kolize_aliasu" && k.detail.klic === `ean:${String(f.ean).trim()}`);
+        if (!ok && !vysv) eanNe++;
+      }
+      for (const [jed, g] of Object.entries(f.prevody || {})) {
+        if (P.vynechane_prevody.includes(`${f.id}:${jed}`)) continue;
+        const pr = await db.jeden("prevody", `${m.varianta}|${jed}`);
+        if (!(pr && pr.hodnota === g) && !karantena.some((k) => k.detail && (k.detail.klic === `${m.varianta}|${jed}` || k.detail.hodnota === g))) prevNe++;
+      }
+      for (const a of f.aliasy || []) {
+        const n = await db.jeden("nazvy", normNazev(a));
+        if (!n || !n.kandidati.includes(m.varianta) || !n.tvary.includes(a)) nazNe++;
+      }
+    }
+    radek("EAN: převedeno nebo vysvětleno v karanténě", eanNe === 0, `nevysvětleno ${eanNe}`);
+    radek("Převody a hustota: převedeno nebo vysvětleno", prevNe === 0, `nevysvětleno ${prevNe}, vynecháno (jednotka v1 nezná) ${P.vynechane_prevody.length}`);
+    radek("Naučené názvy převedeny", nazNe === 0, `chybí ${nazNe}, sloučeno zápisů lišících se jen velikostí písmen/diakritikou/mezerami ${P.sloucene_nazvy}`);
+    let nastNe = 0;
+    for (const s of v1.settings || []) {
+      const n = await db.jeden("nastaveni", s.id);
+      if (!n || JSON.stringify(n.hodnota) !== JSON.stringify(s.value)) nastNe++;
+    }
+    radek("Nastavení převedeno", nastNe === 0, `${(v1.settings || []).length} položek, chybí ${nastNe}`);
+    const podleDuvodu = {};
+    for (const k of karantena) podleDuvodu[k.duvod] = (podleDuvodu[k.duvod] || 0) + 1;
+    radek("Karanténa: každá položka má známý důvod", karantena.every((k) => ZNAME_DUVODY.has(k.duvod)), `${karantena.length} položek`, JSON.stringify(podleDuvodu));
+    const spatneSn = [...jidla.values()].filter((j) => !j.snimek.zpetne_doplneno || (j.snimek.verze_id ? !j.snimek.na100 : !j.snimek.bez_udaju));
+    radek("U3: všechna jídla „zpětně doplněno“, snímek s údaji nebo výslovně bez nich", spatneSn.length === 0, `chybných ${spatneSn.length}`);
+    const plnyStav = async () => sha2562(JSON.stringify(await Promise.all(Object.keys(V2_STORES).sort().map((s) => db.vse(s)))));
+    const pred = JSON.stringify(await db.vypis());
+    const predObsah = await plnyStav();
+    const r2 = await db.importuj({ app: "moje-kalorie-ai-TEST", schema: 2, udalosti: prevod.udalosti });
+    const poObsah = await plnyStav();
+    radek("Opakovaný běh nepřidá nic nového", r2.pouzito === 0 && JSON.stringify(await db.vypis()) === pred && poObsah === predObsah, `nových ${r2.pouzito}, duplicit ${r2.duplicita}, v karanténě znovu ${r2.karantena}`, poObsah === predObsah ? "obsah databáze beze změny" : "OBSAH DATABÁZE SE ZMĚNIL");
+    const ztraty = ["automatické snímky v1 (snapshots) – zůstávají ve v1", ...P.nepodporovane_sekce.map((s) => `sekce „${s}“`), ...Object.keys(P.neznama_pole).map((k) => `pole ${k}`), ...P.vynechane_prevody.map((x) => `převod ${x}`)];
+    radek("Ztráty vyjmenované", true, `${ztraty.length}`, ztraty.join("; "));
+    return { ok: R.every((r) => r.ok), radky: R, karantena: podleDuvodu, ztraty };
+  }
+
+  // web/v2panel.js
+  var V2_KLIC = "ka-v2-zkouska";
+  function testovaciZnacka(text) {
+    let o;
+    try {
+      o = JSON.parse(text);
+    } catch {
+      return "soubor není platný JSON.";
+    }
+    if (!o || typeof o !== "object" || Array.isArray(o)) return "soubor není záloha.";
+    if (o.app !== "moje-kalorie-ai") return "soubor není záloha Kalorie AI.";
+    if (o.test !== true) return 'záloha nemá značku vymyšlených dat ("test": true). Skutečnou zálohu zkouška v2 nepřijme ani po přejmenování.';
+    return null;
+  }
+  function v2Panel({ win, esc: esc2, den }) {
+    const ls = () => {
+      try {
+        return win.localStorage;
+      } catch {
+        return null;
+      }
+    };
+    const S = { zprava: null, vysledek: null, diag: null };
+    const zapnuto = () => {
+      try {
+        return ls()?.getItem(V2_KLIC) === "1";
+      } catch {
+        return false;
+      }
+    };
+    const idb = () => win.indexedDB;
+    const stahni = (data, nazev) => {
+      const a = win.document.createElement("a");
+      a.href = win.URL.createObjectURL(new win.Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+      a.download = nazev;
+      win.document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+    async function sDb(fn) {
+      const db = await otevri(idb(), DB_V2_TEST);
+      try {
+        return await fn(db);
+      } finally {
+        db.zavri();
+      }
+    }
+    function html() {
+      if (!zapnuto()) {
+        return `<section class="card" id="v2panel"><h3>Zkušební funkce v2</h3>
+        <p class="note">Vypnuto. Slouží jen ke zkoušce nové databáze na vymyšlených datech, tvá data se nemění.</p>
+        <div class="btns"><button data-act="v2zapnout">Zapnout zkoušku v2</button></div></section>`;
+      }
+      const v = S.vysledek;
+      return `<section class="card" id="v2panel"><h3>Zkušební funkce v2 – ZKOUŠKA</h3>
+      <div class="iss">Jen vymyšlená data. Používá samostatnou databázi „${esc2(DB_V2_TEST)}“, tvé záznamy se nečtou ani nemění.</div>
+      ${S.zprava ? `<p class="note" id="v2zprava">${esc2(S.zprava)}</p>` : ""}
+      <div class="btns"><button data-act="v2diag">Ověřit prohlížeč</button></div>
+      ${S.diag ? `<div id="v2diag">${S.diag.map(([k, ok, t]) => `<div class="row"><div class="nm">${ok ? "✓" : "✗"} ${esc2(k)}<small>${esc2(t)}</small></div></div>`).join("")}</div>` : ""}
+      <h3>Převod vymyšlené zálohy</h3>
+      <p class="note">Vyber soubor, jehož název začíná „TEST-“.</p>
+      <input type="file" id="v2file" accept="application/json,.json">
+      ${v ? `<div id="v2vysledek"><p><b>${v.ok ? "PROŠLO" : "NEPROŠLO"}</b> · ${esc2(v.pocty)}</p>${v.radky.map((r) => `<div class="row"><div class="nm">${r.ok ? "✓" : "✗"} ${esc2(r.kontrola)}<small>${esc2(r.skutecnost)}${r.poznamka ? " · " + esc2(r.poznamka) : ""}</small></div></div>`).join("")}</div>` : ""}
+      <div class="btns"><button data-act="v2export">Stáhnout zálohu v2 (TEST)</button><button data-act="v2stara">Nouzový export pro starou verzi (TEST)</button></div>
+      <div class="btns"><button class="danger" data-act="v2smazat">Smazat zkušební databázi v2</button><button data-act="v2vypnout">Vypnout zkoušku v2</button></div></section>`;
+    }
+    async function diag() {
+      const r = [];
+      r.push(["crypto.randomUUID", typeof win.crypto?.randomUUID === "function", typeof win.crypto?.randomUUID === "function" ? "k dispozici" : "chybí – použije se náhradní generátor"]);
+      r.push(["indexedDB.databases()", typeof idb()?.databases === "function", typeof idb()?.databases === "function" ? "k dispozici" : "chybí – identita se pozná z meta"]);
+      r.push(["SHA-256 (výpočet v aplikaci)", sha2562("abc") === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "kontrolní hodnota"]);
+      try {
+        await sDb(async () => {
+        });
+        r.push(["otevření databáze v2-TEST", true, "OK"]);
+      } catch (e) {
+        r.push(["otevření databáze v2-TEST", false, String(e.message || e)]);
+      }
+      try {
+        const p2 = win.navigator.storage?.persisted ? await win.navigator.storage.persisted() : null;
+        r.push(["trvalé úložiště", p2 === true, p2 === null ? "prohlížeč neumí zjistit" : p2 ? "ano" : "ne (prohlížeč může data při nedostatku místa smazat)"]);
+      } catch {
+        r.push(["trvalé úložiště", false, "nelze zjistit"]);
+      }
+      return r;
+    }
+    async function akce(act) {
+      S.zprava = null;
+      if (act !== "v2zapnout" && !zapnuto()) return false;
+      try {
+        switch (act) {
+          case "v2zapnout":
+            ls()?.setItem(V2_KLIC, "1");
+            S.zprava = "Zkouška v2 zapnuta.";
+            break;
+          case "v2vypnout":
+            ls()?.removeItem(V2_KLIC);
+            S.vysledek = null;
+            S.diag = null;
+            break;
+          case "v2diag":
+            S.diag = await diag();
+            break;
+          case "v2export": {
+            const d = await sDb((db) => db.exportuj());
+            stahni(d, `TEST-ka-v2-zaloha-${den()}.json`);
+            S.zprava = `Záloha v2 (TEST): ${d.udalosti.length} událostí.`;
+            break;
+          }
+          case "v2stara": {
+            const d = await sDb((db) => db.exportProStarouVerzi());
+            stahni(d, `TEST-ka-nouzovy-export-${den()}.json`);
+            S.zprava = `Nouzový export (TEST): ${d.foods.length} potravin, ${d.entries.length} záznamů.`;
+            break;
+          }
+          case "v2smazat": {
+            kontrolaNazvu(DB_V2_TEST);
+            await new Promise((res, rej) => {
+              const q = idb().deleteDatabase(DB_V2_TEST);
+              q.onsuccess = res;
+              q.onerror = () => rej(q.error);
+              q.onblocked = () => rej(new Error("databázi drží jiné okno – zavři ho"));
+            });
+            S.vysledek = null;
+            S.zprava = "Zkušební databáze v2 smazána.";
+            break;
+          }
+          default:
+            return false;
+        }
+      } catch (e) {
+        S.zprava = "Chyba: " + String(e && e.message || e);
+      }
+      return true;
+    }
+    async function soubor(file) {
+      S.zprava = null;
+      S.vysledek = null;
+      if (!zapnuto()) return;
+      if (!/^TEST-/.test(file.name || "")) {
+        S.zprava = "Odmítnuto: zkouška v2 převádí jen soubory, jejichž název začíná „TEST-“ (vymyšlená data).";
+        return;
+      }
+      try {
+        const text = await file.text();
+        const duvod = testovaciZnacka(text);
+        if (duvod) {
+          S.zprava = "Odmítnuto: " + duvod + " Nic se neotevřelo ani nezapsalo.";
+          return;
+        }
+        const prevod = prevedV1(text);
+        const k = await sDb(async (db) => {
+          await db.importuj({ app: "moje-kalorie-ai-TEST", schema: 2, udalosti: prevod.udalosti });
+          return kontrolaPrevodu({ vstupText: text, shaPred: sha2562(text), db, prevod });
+        });
+        S.vysledek = { ok: k.ok, radky: k.radky, pocty: `potraviny ${prevod.protokol.pocty.potraviny ?? "?"}, jídla ${prevod.protokol.pocty.jidla ?? "?"}, událostí ${prevod.udalosti.length}` };
+      } catch (e) {
+        S.zprava = "Chyba převodu: " + String(e && e.message || e);
+      }
+    }
+    return { html, akce, soubor, zapnuto };
+  }
+
   // web/app.js
   var clone2 = (x) => JSON.parse(JSON.stringify(x));
-  var APP_VERSION = "0.3.0";
+  var APP_VERSION = "0.4.0";
   var MEALS2 = [
     ["snidane", "Snídaně"],
     ["dopoledni_svacina", "Dopolední svačina"],
@@ -5931,6 +6872,16 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     return isFinite(v) ? v : NaN;
   };
   var nf = (v, dec = 1) => v == null ? "–" : fmtNum(round2(v, dec));
+  function ringHtml(m) {
+    if (m.bezCile) return `<div class="ringmid"><span class="lbl">Cíl není nastaven</span></div>`;
+    const R = 52, C = 2 * Math.PI * R, R2 = 42, C2 = 2 * Math.PI * R2;
+    const off = C * (1 - m.vypln / 100), off2 = C2 * (1 - m.prekroceni / 100);
+    const cls = m.stav === "ok" ? "" : m.stav;
+    const cislo2 = m.zbyva < 0 ? "−" + nf(-m.zbyva, 0) : nf(m.zbyva, 0);
+    const lbl = m.stav === "done" ? "plán splněn" : m.stav === "over" ? "přes plán" : `zbývá z ${m.cil} kcal`;
+    return `<svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ringbg" cx="60" cy="60" r="${R}"></circle><circle class="ringfg ${cls}" cx="60" cy="60" r="${R}" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${off.toFixed(1)}"></circle>${m.prekroceni > 0 ? `<circle class="ringov" cx="60" cy="60" r="${R2}" style="stroke-dasharray:${C2.toFixed(1)};stroke-dashoffset:${off2.toFixed(1)}"></circle>` : ""}</svg>
+          <div class="ringmid"><span class="kc ${cls}">${cislo2}</span><span class="lbl">${lbl}</span><span class="sub">snědeno ${nf(m.snedeno, 0)} kcal · ${m.pctR} %</span></div>`;
+  }
   function today() {
     const d = /* @__PURE__ */ new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -5970,6 +6921,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       await store.setSetting("seeded", true);
     }
     const S = { tab: "den", date: today(), foods: [], entries: [], review: null, text: "", editEntry: null, editFood: null, foodQuery: "", msg: null, importPreview: null, importFromFetch: false, convAsk: {}, offQuery: "", offResults: null, offOpen: false, newFoodForEntry: null, genericResults: null };
+    const v2 = v2Panel({ win: window, esc, den: today });
     const foodById = (id) => S.foods.find((f) => f.id === id);
     const catalog = () => S.foods.map((f) => ({ id: f.id, name: f.nazev, aliases: f.aliasy || [] }));
     async function reload() {
@@ -6128,7 +7080,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         it.meal = "";
         it.issues.push("Vyber, která svačina.");
       }
-      const probs = r.problems.map((p) => ({ key: uid("r"), name: p.text, rawName: p.text, foodId: "", value: null, unit: "", gramy: null, meal: mealPick || (r.meal && !r.meal.uncertain ? r.meal.id : ""), issues: [p.message], notes: [], needsAnswer: true, answered: false }));
+      const probs = r.problems.map((p2) => ({ key: uid("r"), name: p2.text, rawName: p2.text, foodId: "", value: null, unit: "", gramy: null, meal: mealPick || (r.meal && !r.meal.uncertain ? r.meal.id : ""), issues: [p2.message], notes: [], needsAnswer: true, answered: false }));
       return { items: [...items, ...probs], labels: r.labels.map((l) => l.text), ignored: r.ignored };
     }
     async function saveReview() {
@@ -6252,7 +7204,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         <div class="btns"><button class="primary" data-act="domerge">Přidat nové potraviny (nic nesmaže)</button>${S.importFromFetch ? "" : '<button class="danger" data-act="doimport">Obnovit – nahradit vše</button>'}<button data-act="cancelimport">Zrušit</button></div>
         <p class="note">„Přidat nové potraviny“ jen doplní potraviny a záznamy, které ještě nemáš (podle názvu/id) – stávající data zůstanou beze změny.${S.importFromFetch ? "" : " „Obnovit – nahradit vše“ smaže současná data a nahradí je touto zálohou; předtím se automaticky uloží snímek."}</p>` : ""}
       <h3>Obnovit ze souboru v iCloudu</h3><input type="file" id="importfile" accept="application/json,.json">
-      <h3>Automatické snímky</h3><div id="snaps">${(S.snaps || []).map((s) => `<div class="row"><div class="nm">${esc(new Date(s.cas).toLocaleString("cs-CZ"))}<small>${esc(s.duvod)} · ${s.data.entries.length} záznamů</small></div><button class="small" data-act="restore" data-v="${s.id}">Obnovit</button></div>`).join("") || '<p class="empty">Zatím žádné.</p>'}</div></section>`;
+      <h3>Automatické snímky</h3><div id="snaps">${(S.snaps || []).map((s) => `<div class="row"><div class="nm">${esc(new Date(s.cas).toLocaleString("cs-CZ"))}<small>${esc(s.duvod)} · ${s.data.entries.length} záznamů</small></div><button class="small" data-act="restore" data-v="${s.id}">Obnovit</button></div>`).join("") || '<p class="empty">Zatím žádné.</p>'}</div></section>` + v2.html();
     }
     root.addEventListener("click", async (ev) => {
       const b = ev.target.closest("[data-act]");
@@ -6260,6 +7212,11 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       const act = b.dataset.act, v = b.dataset.v;
       ev.preventDefault();
       S.msg = act === "msgclose" ? null : S.msg;
+      if (act.startsWith("v2")) {
+        await v2.akce(act);
+        render();
+        return;
+      }
       switch (act) {
         case "tab":
           S.tab = v;
@@ -6436,7 +7393,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
             return;
           }
           const empty = FOOD_FIELDS.every(([k]) => f[k] == null);
-          for (const [k, v2] of Object.entries(r.food)) if (v2 != null && (f[k] == null || f[k] === "" || k === "zaklad" && empty)) f[k] = v2;
+          for (const [k, v3] of Object.entries(r.food)) if (v3 != null && (f[k] == null || f[k] === "" || k === "zaklad" && empty)) f[k] = v3;
           f.zdroj = "Open Food Facts (neověřeno)";
           S.editFood = f;
           S.labelNotes = ["Hodnoty z Open Food Facts jsou neověřené (zadávají je lidé). Porovnej je s etiketou na obalu.", ...r.baleni ? [`Balení podle databáze: ${r.baleni}.`] : []];
@@ -6636,6 +7593,12 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     });
     root.addEventListener("change", async (ev) => {
       const t = ev.target;
+      if (t.id === "v2file" && t.files[0]) {
+        await v2.soubor(t.files[0]);
+        t.value = "";
+        render();
+        return;
+      }
       if ((t.id === "scanfood" || t.id === "scanadd") && t.files[0]) {
         flash("Hledám čárový kód na fotce…");
         let r = null;
