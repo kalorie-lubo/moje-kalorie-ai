@@ -112,6 +112,70 @@
       "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
       "kcal": 362, "kj": 1510, "bilkoviny": 9, "sacharidy": 79, "cukry": 0.5, "tuky": 0.5, "nasycene": 0.1, "vlaknina": 0.7, "sul": 0.01,
       "prevody": {}, "aliasy": ["rýže basmati", "basmati rýže"]
+    },
+    {
+      "id": "f-formagia-mozzarella-strouhana",
+      "nazev": "Formagia Mozzarella strouhaná",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 295, "kj": 1236, "bilkoviny": 25, "sacharidy": 1, "cukry": 0, "tuky": 21, "nasycene": 15, "vlaknina": 0, "sul": 1.2,
+      "prevody": {}, "aliasy": ["mozzarella strouhaná", "strouhaná mozzarella", "formagia mozzarella"]
+    },
+    {
+      "id": "f-re-pomodoro-pizza-margherita",
+      "nazev": "Re Pomodoro Pizza Margherita",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 212, "kj": 888, "bilkoviny": 9.8, "sacharidy": 30.2, "cukry": 2.1, "tuky": 5.7, "nasycene": 3.3, "vlaknina": 1.3, "sul": 1.64,
+      "prevody": {}, "aliasy": ["pizza margherita", "re pomodoro margherita"]
+    },
+    {
+      "id": "f-re-pomodoro-pizza-prosciutto",
+      "nazev": "Re Pomodoro Pizza Prosciutto (šunka, houby)",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026 – přesný celý název na fotce oříznutý",
+      "kcal": 218, "kj": 912, "bilkoviny": 12, "sacharidy": 26.3, "cukry": 2.0, "tuky": 7.2, "nasycene": 4.1, "vlaknina": 1.1, "sul": 1.1,
+      "prevody": {}, "aliasy": ["pizza prosciutto", "pizza šunka houby", "re pomodoro prosciutto"]
+    },
+    {
+      "id": "f-nowaco-tehotnej-kuchar-koleno",
+      "nazev": "Nowaco Těhotnej kuchař – Vepřové koleno",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026 – přesný celý název na fotce oříznutý",
+      "kcal": 227, "kj": 943, "bilkoviny": 16.6, "sacharidy": 0.1, "cukry": 0, "tuky": 17.8, "nasycene": 5.4, "vlaknina": 0, "sul": 1.36,
+      "prevody": {}, "aliasy": ["vepřové koleno", "těhotnej kuchař koleno"]
+    },
+    {
+      "id": "f-agro-jesenice-maliny",
+      "nazev": "Mražené maliny (Agro Jesenice)",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 32, "kj": 133, "bilkoviny": 1.2, "sacharidy": 4.7, "cukry": 4.7, "tuky": 0.3, "nasycene": 0.1, "vlaknina": 2.7, "sul": 0.03,
+      "prevody": {}, "aliasy": ["maliny mražené", "mražené maliny"]
+    },
+    {
+      "id": "f-agro-jesenice-kukurice",
+      "nazev": "Mražená kukuřice (Agro Jesenice)",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 122, "kj": 512, "bilkoviny": 3.8, "sacharidy": 21.6, "cukry": 2.3, "tuky": 1.6, "nasycene": 0.24, "vlaknina": 3.2, "sul": 0,
+      "prevody": {}, "aliasy": ["kukuřice mražená", "mražená kukuřice", "sladká kukuřice"]
+    },
+    {
+      "id": "f-agro-jesenice-hrasek",
+      "nazev": "Mražený hrášek (Agro Jesenice)",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 93, "kj": 395, "bilkoviny": 6.2, "sacharidy": 11.7, "cukry": 2.4, "tuky": 0.6, "nasycene": 0.19, "vlaknina": 4.6, "sul": 0.01,
+      "prevody": {}, "aliasy": ["hrášek mražený", "mražený hrášek"]
+    },
+    {
+      "id": "f-livsane-psyllium",
+      "nazev": "Psyllium vláknina (LIVSANE)",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu, výživové hodnoty na 100 g (dávka 2,5 g), 18. 12. 2026",
+      "kcal": 35, "kj": 146, "bilkoviny": 2.9, "sacharidy": 3.6, "cukry": 0, "tuky": 1.1, "nasycene": 1.0, "vlaknina": 85, "sul": 0.28,
+      "prevody": {}, "aliasy": ["psyllium", "vláknina psyllium", "livsane psyllium"]
     }
   ],
   "entries": [],
