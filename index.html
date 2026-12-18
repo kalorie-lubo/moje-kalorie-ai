@@ -55,6 +55,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:6px 0}label input,la
 .mh{display:flex;align-items:center;gap:8px}.mh h2{flex:1;margin:0}.mh span{color:var(--mute)}
 .row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .row .nm small{display:block;color:var(--mute);font-size:12px}.row .q{text-align:right;font-size:14px}.row .q small{display:block;color:var(--mute)}.row .k{min-width:44px;text-align:right;font-weight:700}
+button.row{background:none;border:none;color:inherit;font:inherit;width:100%;box-sizing:border-box;margin:0}
 .warn{color:var(--warn)!important}.empty,.note{color:var(--mute);font-size:14px}
 .banner{margin:10px 0;padding:10px 12px;border-radius:12px;background:#163c3e;cursor:pointer}.banner.warn{background:#4a4413}.banner.bad{background:#4a1d1d}
 .ri{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}.ri.flag{border-color:var(--warn)}
@@ -1876,8 +1877,13 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     } catch {
       return { ok: false, reason: "Bez připojení k internetu, nebo databáze neodpovídá." };
     }
-    if (!res.ok) return { ok: false, reason: res.status === 404 ? "Výrobek v Open Food Facts není." : `Chyba ${res.status}.` };
-    const j = await res.json();
+    if (!res.ok) return { ok: false, reason: res.status === 404 ? "Výrobek v Open Food Facts není." : res.status === 429 ? "Příliš mnoho požadavků na Open Food Facts, zkus to za chvíli." : `Chyba ${res.status}.` };
+    let j;
+    try {
+      j = await res.json();
+    } catch {
+      return { ok: false, reason: "Open Food Facts teď neodpovídá správně (ne JSON). Zkus to za chvíli." };
+    }
     if (j.status !== 1 || !j.product) return { ok: false, reason: "Výrobek v Open Food Facts není." };
     const p = j.product, n = p.nutriments || {};
     const val = (k) => typeof n[k] === "number" && isFinite(n[k]) ? Math.round(n[k] * 1e3) / 1e3 : null;
@@ -1897,6 +1903,28 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       sul: val("salt_100g")
     };
     return { ok: true, food, baleni: p.quantity || null };
+  }
+  async function searchOFF(query, fetchFn = globalThis.fetch) {
+    const q = String(query || "").trim();
+    if (!q) return { ok: false, reason: "Napiš název výrobku." };
+    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&json=1&page_size=8&fields=code,product_name,product_name_cs,brands,quantity`;
+    let res;
+    try {
+      res = await fetchFn(url, { headers: { Accept: "application/json" } });
+    } catch {
+      return { ok: false, reason: "Vyhledávání se nepovedlo (bez internetu, nebo Open Food Facts neodpovídá). To neznamená, že výrobek neexistuje – zkus to za chvíli, nebo vyplň ručně." };
+    }
+    if (res.status === 429) return { ok: false, reason: "Příliš mnoho požadavků na Open Food Facts, počkej chvíli a zkus to znovu." };
+    if (!res.ok) return { ok: false, reason: `Vyhledávání se teď nepovedlo (chyba ${res.status}). To neznamená, že výrobek neexistuje – zkus to za chvíli, nebo vyplň ručně.` };
+    let j;
+    try {
+      j = await res.json();
+    } catch {
+      return { ok: false, reason: "Vyhledávání teď vrátilo nepoužitelnou odpověď (ne JSON – Open Food Facts bývá dočasně nedostupné). Zkus to za chvíli, nebo vyplň ručně." };
+    }
+    const list = Array.isArray(j.products) ? j.products : [];
+    const results = list.map((p) => ({ code: p.code || null, nazev: p.product_name_cs || p.product_name || null, vyrobce: p.brands || null, baleni: p.quantity || null })).filter((r) => r.nazev);
+    return { ok: true, results };
   }
 
   // node_modules/@zxing/library/esm/core/BarcodeFormat.js
@@ -5819,7 +5847,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       if (!(await store.foods()).length) for (const f of foodsFromStart(potraviny_start_default)) await store.saveFood(f);
       await store.setSetting("seeded", true);
     }
-    const S = { tab: "den", date: today(), foods: [], entries: [], review: null, text: "", editEntry: null, editFood: null, foodQuery: "", msg: null, importPreview: null, convAsk: {} };
+    const S = { tab: "den", date: today(), foods: [], entries: [], review: null, text: "", editEntry: null, editFood: null, foodQuery: "", msg: null, importPreview: null, convAsk: {}, offQuery: "", offResults: null, offOpen: false };
     const foodById = (id) => S.foods.find((f) => f.id === id);
     const catalog = () => S.foods.map((f) => ({ id: f.id, name: f.nazev, aliases: f.aliasy || [] }));
     async function reload() {
@@ -6001,6 +6029,11 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         <p class="note">Vyfoť nutriční tabulku, na fotce podrž prst na textu (Živý text), zvol „Vybrat vše“ a „Kopírovat“ a vlož ho sem.</p>
         <textarea name="labeltext" placeholder="Energie 281 kJ / 66 kcal&#10;Tuky 0,2 g …">${esc(S.labelText || "")}</textarea>
         <div class="btns"><button type="button" data-act="fillfromlabel">Vyplnit z textu</button>${f.ean ? `<button type="button" data-act="offlookup">Hledat kód ${esc(f.ean)} v Open Food Facts</button>` : ""}</div></details>
+      <details class="lbl" ${S.offOpen ? "open" : ""}><summary>Najít podle názvu (Open Food Facts)</summary>
+        <p class="note">Zkus název výrobku, třeba „Ovesné vločky Vilgain“. Hodnoty z internetu jsou vždy neověřené – porovnej je s etiketou.</p>
+        <div class="two"><input id="offq" placeholder="Název výrobku" value="${esc(S.offQuery || "")}"><button type="button" data-act="offsearch">Hledat</button></div>
+        ${S.offResults == null ? "" : S.offResults.length === 0 ? '<p class="note">Nic jsem nenašel. Zkus jiný název, nebo vyplň ručně.</p>' : `<div>${S.offResults.map((r, i) => `<button type="button" class="row" data-act="offpick" data-v="${i}"><span class="nm">${esc(r.nazev)}<small>${esc([r.vyrobce, r.baleni].filter(Boolean).join(" · "))}</small></span>${r.code ? "" : `<span class="q warn">bez kódu</span>`}</button>`).join("")}</div>`}
+      </details>
       ${S.labelNotes && S.labelNotes.length ? `<div class="iss">${S.labelNotes.map(esc).join("<br>")}</div>` : ""}
       <label>Název <input name="nazev" value="${esc(f.nazev || "")}" required></label>
       <div class="two"><label>Výrobce <input name="vyrobce" value="${esc(f.vyrobce || "")}"></label><label>Čárový kód <input name="ean" inputmode="numeric" value="${esc(f.ean || "")}"></label></div>
@@ -6174,13 +6207,22 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.newFoodFor = v != null && S.review ? Number(v) : null;
           S.editFood = { nazev: name, prevody: {}, aliasy: [], zdroj: "etiketa" };
           S.tab = "potraviny";
+          S.offQuery = name || "";
+          S.offResults = null;
+          S.offOpen = false;
           break;
         }
         case "editfood":
           S.editFood = clone2(foodById(v));
+          S.offQuery = "";
+          S.offResults = null;
+          S.offOpen = false;
           break;
         case "cancelfood":
           S.editFood = null;
+          S.offQuery = "";
+          S.offResults = null;
+          S.offOpen = false;
           if (S.newFoodFor != null) {
             S.tab = "zapsat";
             S.newFoodFor = null;
@@ -6235,6 +6277,59 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.editFood = f;
           S.labelNotes = ["Hodnoty z Open Food Facts jsou neověřené (zadávají je lidé). Porovnej je s etiketou na obalu.", ...r.baleni ? [`Balení podle databáze: ${r.baleni}.`] : []];
           flash("Nalezeno v Open Food Facts.");
+          return;
+        }
+        case "offsearch": {
+          const form0 = root.querySelector('form[data-form="food"]');
+          if (form0) S.editFood = readFoodForm(form0).f;
+          const q = (root.querySelector("#offq")?.value || S.offQuery || "").trim();
+          S.offQuery = q;
+          S.offOpen = true;
+          if (!q) {
+            S.offResults = null;
+            flash("Napiš název výrobku.", "warn");
+            return;
+          }
+          flash("Hledám v Open Food Facts…");
+          const r = await searchOFF(q, fetchFn);
+          if (!r.ok) {
+            S.offResults = null;
+            flash(r.reason, "warn");
+            return;
+          }
+          S.offResults = r.results;
+          flash(r.results.length ? `Nalezeno: ${r.results.length}.` : "Nic jsem nenašel. Zkus jiný název, nebo vyplň ručně.", r.results.length ? "ok" : "warn");
+          return;
+        }
+        case "offpick": {
+          const r = S.offResults && S.offResults[Number(v)];
+          if (!r) return;
+          const form = root.querySelector('form[data-form="food"]');
+          let { f } = readFoodForm(form);
+          if (!f.nazev && r.nazev) f.nazev = r.nazev;
+          if (!f.vyrobce && r.vyrobce) f.vyrobce = r.vyrobce;
+          if (!f.ean && r.code) f.ean = r.code;
+          S.offResults = null;
+          S.offOpen = false;
+          if (!r.code) {
+            S.editFood = f;
+            flash(`Vybráno: „${r.nazev}“ – bez kódu, hodnoty vyplň ručně nebo z etikety.`, "warn");
+            return;
+          }
+          flash("Načítám ověřené hodnoty…");
+          const det = await lookupOFF(r.code, fetchFn);
+          if (!det.ok) {
+            S.editFood = f;
+            flash(`Vybráno: „${r.nazev}“. ${det.reason} Hodnoty vyplň ručně nebo z etikety.`, "warn");
+            return;
+          }
+          const empty = FOOD_FIELDS.every(([k]) => f[k] == null);
+          for (const [k] of FOOD_FIELDS) if (det.food[k] != null && (f[k] == null || f[k] === "")) f[k] = det.food[k];
+          if (empty) f.zaklad = det.food.zaklad;
+          f.zdroj = "Open Food Facts (neověřeno)";
+          S.editFood = f;
+          S.labelNotes = ["Hodnoty z Open Food Facts jsou neověřené (zadávají je lidé). Porovnej je s etiketou na obalu.", ...det.baleni ? [`Balení podle databáze: ${det.baleni}.`] : []];
+          flash(`Vyplněno z Open Food Facts: „${r.nazev}“.`);
           return;
         }
         case "eanmanual": {
@@ -6340,6 +6435,14 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         const pos = ev.target.selectionStart;
         render();
         const el = root.querySelector("#fq");
+        el.focus();
+        el.setSelectionRange(pos, pos);
+      }
+      if (ev.target.id === "offq") {
+        S.offQuery = ev.target.value;
+        const pos = ev.target.selectionStart;
+        render();
+        const el = root.querySelector("#offq");
         el.focus();
         el.setSelectionRange(pos, pos);
       }
