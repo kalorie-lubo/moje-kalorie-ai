@@ -6440,6 +6440,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       }
       if (ev.target.id === "offq") {
         S.offQuery = ev.target.value;
+        S.offOpen = true;
         const pos = ev.target.selectionStart;
         render();
         const el = root.querySelector("#offq");
