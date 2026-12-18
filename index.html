@@ -1927,6 +1927,43 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     return { ok: true, results };
   }
 
+  // src/generic.js
+  var GENERIC_FOODS = [
+    // USDA: Chicken Breast Meat (Broilers or Fryers, Roasted, Cooked)
+    { nazev: "Kuřecí prsa (vařené/pečené, bez kůže)", kcal: 165, bilkoviny: 31, tuky: 3.6, sacharidy: 0 },
+    // USDA: Chicken, thigh, roasted, broiled or baked, skin not eaten
+    { nazev: "Kuřecí stehno (pečené, bez kůže)", kcal: 173, bilkoviny: 24.4, tuky: 7.9, sacharidy: 0 },
+    // USDA: Pork, fresh, loin, top loin (chops), boneless, separable lean and fat, cooked, pan-fried
+    { nazev: "Vepřová kotleta (pečená, bez kosti)", kcal: 196, bilkoviny: 29.4, tuky: 7.9, sacharidy: 0 },
+    // USDA: Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned
+    { nazev: "Hovězí mleté maso (vařené, cca 15 % tuku)", kcal: 256, bilkoviny: 27.7, tuky: 15.3, sacharidy: 0 },
+    // USDA: Potatoes, flesh, without salt, boiled
+    { nazev: "Brambory vařené (bez slupky, bez soli)", kcal: 87, bilkoviny: 1.9, tuky: 0.1, sacharidy: 20 },
+    // USDA: White rice, long-grain, cooked
+    { nazev: "Rýže vařená (bílá)", kcal: 130, bilkoviny: 2.7, tuky: 0.3, sacharidy: 28 },
+    // USDA: Pasta, cooked, enriched (průměr běžných druhů)
+    { nazev: "Těstoviny vařené", kcal: 158, bilkoviny: 5.8, tuky: 0.9, sacharidy: 31, vlaknina: 1.8 },
+    // USDA: Egg, whole, raw, fresh
+    { nazev: "Vejce slepičí syrové (celé)", kcal: 143, bilkoviny: 12.6, tuky: 9.5, sacharidy: 0.7 },
+    // USDA: Oats, raw (rolled/whole, dry)
+    { nazev: "Ovesné vločky syrové", kcal: 389, bilkoviny: 16.9, tuky: 6.9, sacharidy: 66.3, vlaknina: 10.6 },
+    // USDA: Bananas, raw
+    { nazev: "Banán syrový", kcal: 89, bilkoviny: 1.1, tuky: 0.3, sacharidy: 22.8, vlaknina: 2.6 }
+  ];
+  function normalize(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function searchGeneric(query) {
+    const qn = normalize(query);
+    if (!qn) return [];
+    const words = qn.split(/\s+/).filter((w) => w.length > 2);
+    if (!words.length) return [];
+    return GENERIC_FOODS.filter((f) => {
+      const n = normalize(f.nazev);
+      return words.every((w) => n.includes(w));
+    });
+  }
+
   // node_modules/@zxing/library/esm/core/BarcodeFormat.js
   var BarcodeFormat;
   (function(BarcodeFormat2) {
@@ -5847,7 +5884,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       if (!(await store.foods()).length) for (const f of foodsFromStart(potraviny_start_default)) await store.saveFood(f);
       await store.setSetting("seeded", true);
     }
-    const S = { tab: "den", date: today(), foods: [], entries: [], review: null, text: "", editEntry: null, editFood: null, foodQuery: "", msg: null, importPreview: null, convAsk: {}, offQuery: "", offResults: null, offOpen: false, newFoodForEntry: null };
+    const S = { tab: "den", date: today(), foods: [], entries: [], review: null, text: "", editEntry: null, editFood: null, foodQuery: "", msg: null, importPreview: null, convAsk: {}, offQuery: "", offResults: null, offOpen: false, newFoodForEntry: null, genericResults: null };
     const foodById = (id) => S.foods.find((f) => f.id === id);
     const catalog = () => S.foods.map((f) => ({ id: f.id, name: f.nazev, aliases: f.aliasy || [] }));
     async function reload() {
@@ -6030,10 +6067,11 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         <p class="note">Vyfoť nutriční tabulku, na fotce podrž prst na textu (Živý text), zvol „Vybrat vše“ a „Kopírovat“ a vlož ho sem.</p>
         <textarea name="labeltext" placeholder="Energie 281 kJ / 66 kcal&#10;Tuky 0,2 g …">${esc(S.labelText || "")}</textarea>
         <div class="btns"><button type="button" data-act="fillfromlabel">Vyplnit z textu</button>${f.ean ? `<button type="button" data-act="offlookup">Hledat kód ${esc(f.ean)} v Open Food Facts</button>` : ""}</div></details>
-      <details class="lbl" ${S.offOpen ? "open" : ""}><summary>Najít podle názvu (Open Food Facts)</summary>
-        <p class="note">Zkus název výrobku, třeba „Ovesné vločky Vilgain“. Hodnoty z internetu jsou vždy neověřené – porovnej je s etiketou.</p>
-        <div class="two"><input id="offq" placeholder="Název výrobku" value="${esc(S.offQuery || "")}"><button type="button" data-act="offsearch">Hledat</button></div>
-        ${S.offResults == null ? "" : S.offResults.length === 0 ? '<p class="note">Nic jsem nenašel. Zkus jiný název, nebo vyplň ručně.</p>' : `<div>${S.offResults.map((r, i) => `<button type="button" class="row" data-act="offpick" data-v="${i}"><span class="nm">${esc(r.nazev)}<small>${esc([r.vyrobce, r.baleni].filter(Boolean).join(" · "))}</small></span>${r.code ? "" : `<span class="q warn">bez kódu</span>`}</button>`).join("")}</div>`}
+      <details class="lbl" ${S.offOpen ? "open" : ""}><summary>Najít podle názvu (Open Food Facts + obecné hodnoty)</summary>
+        <p class="note">Zkus název výrobku nebo suroviny, třeba „Ovesné vločky Vilgain“ nebo „kuřecí prsa“. Hodnoty z internetu i obecné hodnoty jsou vždy neověřené – porovnej je s etiketou, nebo si uvědom, že jde o průměr, ne tvůj konkrétní kus.</p>
+        <div class="two"><input id="offq" placeholder="Název výrobku nebo suroviny" value="${esc(S.offQuery || "")}"><button type="button" data-act="offsearch">Hledat</button></div>
+        ${S.offResults == null ? "" : S.offResults.length === 0 ? '<p class="note">V Open Food Facts jsem nic nenašel. Zkus jiný název, nebo vyplň ručně.</p>' : `<div>${S.offResults.map((r, i) => `<button type="button" class="row" data-act="offpick" data-v="${i}"><span class="nm">${esc(r.nazev)}<small>${esc([r.vyrobce, r.baleni].filter(Boolean).join(" · "))}</small></span>${r.code ? "" : `<span class="q warn">bez kódu</span>`}</button>`).join("")}</div>`}
+        ${S.genericResults && S.genericResults.length ? `<p class="note">Obecné hodnoty (odhad podle USDA, ne z konkrétního výrobku):</p><div>${S.genericResults.map((r, i) => `<button type="button" class="row" data-act="genericpick" data-v="${i}"><span class="nm">${esc(r.nazev)}<small>na 100 g, odhad</small></span></button>`).join("")}</div>` : ""}
       </details>
       ${S.labelNotes && S.labelNotes.length ? `<div class="iss">${S.labelNotes.map(esc).join("<br>")}</div>` : ""}
       <label>Název <input name="nazev" value="${esc(f.nazev || "")}" required></label>
@@ -6212,6 +6250,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.offQuery = name || "";
           S.offResults = null;
           S.offOpen = false;
+          S.genericResults = null;
           break;
         }
         case "newfoodentry": {
@@ -6224,6 +6263,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.offQuery = e.name || "";
           S.offResults = null;
           S.offOpen = false;
+          S.genericResults = null;
           break;
         }
         case "editfood":
@@ -6232,12 +6272,14 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.offResults = null;
           S.offOpen = false;
           S.newFoodForEntry = null;
+          S.genericResults = null;
           break;
         case "cancelfood": {
           S.editFood = null;
           S.offQuery = "";
           S.offResults = null;
           S.offOpen = false;
+          S.genericResults = null;
           if (S.newFoodFor != null) {
             S.tab = "zapsat";
             S.newFoodFor = null;
@@ -6306,18 +6348,39 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.offOpen = true;
           if (!q) {
             S.offResults = null;
+            S.genericResults = null;
             flash("Napiš název výrobku.", "warn");
             return;
           }
+          S.genericResults = searchGeneric(q);
           flash("Hledám v Open Food Facts…");
           const r = await searchOFF(q, fetchFn);
           if (!r.ok) {
             S.offResults = null;
-            flash(r.reason, "warn");
+            flash(S.genericResults.length ? `${r.reason} Níže je ale obecná (odhadnutá) hodnota.` : r.reason, "warn");
             return;
           }
           S.offResults = r.results;
-          flash(r.results.length ? `Nalezeno: ${r.results.length}.` : "Nic jsem nenašel. Zkus jiný název, nebo vyplň ručně.", r.results.length ? "ok" : "warn");
+          const msg = r.results.length ? `Nalezeno: ${r.results.length}.` : S.genericResults.length ? "V Open Food Facts nic, ale níže je obecná (odhadnutá) hodnota." : "Nic jsem nenašel. Zkus jiný název, nebo vyplň ručně.";
+          flash(msg, r.results.length || S.genericResults.length ? "ok" : "warn");
+          return;
+        }
+        case "genericpick": {
+          const r = S.genericResults && S.genericResults[Number(v)];
+          if (!r) return;
+          const form = root.querySelector('form[data-form="food"]');
+          let { f } = readFoodForm(form);
+          if (!f.nazev) f.nazev = r.nazev;
+          S.offResults = null;
+          S.genericResults = null;
+          S.offOpen = false;
+          const empty = FOOD_FIELDS.every(([k]) => f[k] == null);
+          for (const k of ["kcal", "bilkoviny", "tuky", "sacharidy", "vlaknina"]) if (r[k] != null && (f[k] == null || f[k] === "")) f[k] = r[k];
+          if (empty) f.zaklad = "g";
+          f.zdroj = "odhad (neověřeno)";
+          S.editFood = f;
+          S.labelNotes = ["Obecná (USDA) hodnota pro surovinu, ne z konkrétní etikety – je to průměr, tvůj kus se může lišit."];
+          flash(`Vyplněno obecnou hodnotou: „${r.nazev}“.`);
           return;
         }
         case "offpick": {
