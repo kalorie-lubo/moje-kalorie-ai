@@ -1537,6 +1537,43 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         for (const e of obj.entries) await backend.put("entries", e);
         for (const x of obj.settings || []) await backend.put("settings", x);
         return { foods: obj.foods.length, entries: obj.entries.length };
+      },
+      // Přidá potraviny (a záznamy) ze zálohy k těm stávajícím, nic nemaže ani nepřepisuje –
+      // na rozdíl od importAll, který je plně nahradí. Potravinu přeskočí, pokud už existuje
+      // stejné id, nebo potravina se stejným názvem (nerozlišuje velikost písmen) – ať z jiného
+      // zařízení nepřibydou duplicity.
+      async importMerge(obj, reason = "Před sloučením zálohy") {
+        const errs = st.validateBackup(obj);
+        if (errs.length) throw new Error(errs.join(" "));
+        await st.snapshot(reason);
+        const existingFoods = await backend.getAll("foods");
+        const ids = new Set(existingFoods.map((f) => f.id));
+        const names = new Set(existingFoods.map((f) => (f.nazev || "").trim().toLowerCase()));
+        let addedFoods = 0, skippedFoods = 0;
+        for (const f of obj.foods) {
+          const n = (f.nazev || "").trim().toLowerCase();
+          if (ids.has(f.id) || names.has(n)) {
+            skippedFoods++;
+            continue;
+          }
+          await backend.put("foods", f);
+          ids.add(f.id);
+          names.add(n);
+          addedFoods++;
+        }
+        const existingEntries = await backend.getAll("entries");
+        const entryIds = new Set(existingEntries.map((e) => e.id));
+        let addedEntries = 0, skippedEntries = 0;
+        for (const e of obj.entries || []) {
+          if (entryIds.has(e.id)) {
+            skippedEntries++;
+            continue;
+          }
+          await backend.put("entries", e);
+          entryIds.add(e.id);
+          addedEntries++;
+        }
+        return { addedFoods, skippedFoods, addedEntries, skippedEntries };
       }
     };
     return st;
@@ -6152,9 +6189,10 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       <p class="note">Poslední záloha: ${S.lastBackup ? esc(new Date(S.lastBackup).toLocaleString("cs-CZ")) : "zatím žádná"}</p>
       <div class="btns"><button class="primary" data-act="export">Stáhnout zálohu</button><button data-act="exportcopy">Zobrazit zálohu jako text</button></div>
       ${S.exportText ? `<textarea readonly class="mono">${esc(S.exportText)}</textarea>` : ""}
-      <h3>Obnovit ze zálohy</h3><input type="file" id="importfile" accept="application/json,.json">
-      ${S.importPreview ? `<div class="iss">Záloha z ${esc(S.importPreview.exportovano || "?")}: ${S.importPreview.foods.length} potravin, ${S.importPreview.entries.length} záznamů. Současná data se nahradí; před tím se automaticky uloží snímek.</div>
-        <div class="btns"><button class="danger" data-act="doimport">Obnovit</button><button data-act="cancelimport">Zrušit</button></div>` : ""}
+      <h3>Obnovit nebo doplnit ze zálohy</h3><input type="file" id="importfile" accept="application/json,.json">
+      ${S.importPreview ? `<div class="iss">Záloha z ${esc(S.importPreview.exportovano || "?")}: ${S.importPreview.foods.length} potravin, ${S.importPreview.entries.length} záznamů.</div>
+        <div class="btns"><button data-act="domerge">Přidat nové potraviny (nic nesmaže)</button><button class="danger" data-act="doimport">Obnovit – nahradit vše</button><button data-act="cancelimport">Zrušit</button></div>
+        <p class="note">„Přidat nové potraviny“ jen doplní potraviny a záznamy, které ještě nemáš (podle názvu/id) – stávající data zůstanou beze změny. „Obnovit – nahradit vše“ smaže současná data a nahradí je touto zálohou; předtím se automaticky uloží snímek.</p>` : ""}
       <h3>Automatické snímky</h3><div id="snaps">${(S.snaps || []).map((s) => `<div class="row"><div class="nm">${esc(new Date(s.cas).toLocaleString("cs-CZ"))}<small>${esc(s.duvod)} · ${s.data.entries.length} záznamů</small></div><button class="small" data-act="restore" data-v="${s.id}">Obnovit</button></div>`).join("") || '<p class="empty">Zatím žádné.</p>'}</div></section>`;
     }
     root.addEventListener("click", async (ev) => {
@@ -6480,6 +6518,18 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
             await reload();
             S.snaps = await store.snapshots();
             flash(`Obnoveno: ${r.foods} potravin, ${r.entries} záznamů.`);
+          } catch (e) {
+            flash(e.message, "bad");
+          }
+          return;
+        }
+        case "domerge": {
+          try {
+            const r = await store.importMerge(S.importPreview);
+            S.importPreview = null;
+            await reload();
+            S.snaps = await store.snapshots();
+            flash(`Přidáno: ${r.addedFoods} potravin${r.addedEntries ? `, ${r.addedEntries} záznamů` : ""}. Přeskočeno (už jsi je měl): ${r.skippedFoods + r.skippedEntries}.`);
           } catch (e) {
             flash(e.message, "bad");
           }
