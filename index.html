@@ -41,11 +41,12 @@ label{display:block;font-size:14px;color:var(--mute);margin:6px 0}label input,la
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--ok);color:var(--bg);font-size:12px;font-weight:700}.tag.warn{background:var(--warn)}
 .big{font-size:15px}.kc{font-size:38px;font-weight:800}.of{color:var(--mute);font-size:13px}
 .bar{height:12px;border-radius:99px;background:var(--bg);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ok)}.bar i.over{background:var(--bad)}
-.ringwrap{position:relative;width:188px;height:188px;margin:4px auto 2px}
-.ring{width:100%;height:100%;transform:rotate(-90deg)}
-.ringbg{fill:none;stroke:var(--bg);stroke-width:11}
-.ringfg{fill:none;stroke:var(--acc);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .4s ease}
-.ringfg.over{stroke:var(--bad)}
+.ringwrap{position:relative;width:min(300px,78vw);height:auto;aspect-ratio:1/1;margin:4px auto 2px}
+.ring{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.ringbg{fill:none;stroke:var(--bg);stroke-width:10}
+.ringfg{fill:none;stroke:var(--acc);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .4s ease}
+.ringfg.over{stroke:var(--bad)}.ringfg.done{stroke:var(--ok)}.ringov{fill:none;stroke:var(--bad);stroke-width:5;stroke-linecap:round;opacity:.55}
+.ringmid .kc{font-size:clamp(44px,14vw,64px);line-height:1}.ringmid .kc.over{color:var(--bad)}.ringmid .kc.done{color:var(--ok)}.ringmid .lbl{color:var(--mute);font-size:14px}.ringmid .sub{color:var(--mute);font-size:13px}
 .ringmid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
 .ringmid .big{margin:0}.ringmid .of{margin:0}
 .pctpill{margin-top:4px;display:inline-block;padding:2px 12px;border-radius:99px;background:var(--bg);font-size:13px;font-weight:700;color:var(--acc)}
@@ -1340,6 +1341,24 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
   ];
   var EXTRA = ["cukry", "nasycene", "sul"];
   var DAILY_KCAL = 1500;
+  // Kalorický kruh: odpočet cíl − snědeno (i do minusu). Pevná pravidla viz 14_kaloricky_kruh_kontrola.md.
+  function ringModel(kcal, cil) {
+    if (!(cil > 0)) return { bezCile: true };
+    const snedeno = Math.round(kcal || 0);
+    const zbyva = cil - snedeno;
+    const pct = snedeno / cil * 100;
+    return { bezCile: false, cil, snedeno, zbyva, pct, pctR: Math.round(pct), vypln: Math.max(0, Math.min(100, pct)), stav: zbyva < 0 ? "over" : zbyva === 0 ? "done" : "ok", prekroceni: zbyva < 0 ? Math.min(100, -zbyva / cil * 100) : 0 };
+  }
+  function ringHtml(m) {
+    if (m.bezCile) return `<div class="ringmid"><span class="lbl">Cíl není nastaven</span></div>`;
+    const R = 52, C = 2 * Math.PI * R, R2 = 42, C2 = 2 * Math.PI * R2;
+    const off = C * (1 - m.vypln / 100), off2 = C2 * (1 - m.prekroceni / 100);
+    const cls = m.stav === "ok" ? "" : m.stav;
+    const cislo = m.zbyva < 0 ? "\u2212" + nf(-m.zbyva, 0) : nf(m.zbyva, 0);
+    const lbl = m.stav === "done" ? "plán splněn" : m.stav === "over" ? "přes plán" : `zbývá z ${m.cil} kcal`;
+    return `<svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ringbg" cx="60" cy="60" r="${R}"></circle><circle class="ringfg ${cls}" cx="60" cy="60" r="${R}" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${off.toFixed(1)}"></circle>${m.prekroceni > 0 ? `<circle class="ringov" cx="60" cy="60" r="${R2}" style="stroke-dasharray:${C2.toFixed(1)};stroke-dashoffset:${off2.toFixed(1)}"></circle>` : ""}</svg>
+          <div class="ringmid"><span class="kc ${cls}">${cislo}</span><span class="lbl">${lbl}</span><span class="sub">snědeno ${nf(m.snedeno, 0)} kcal · ${m.pctR} %</span></div>`;
+  }
   function baseOf(food) {
     if (food.zaklad === "ml" || /ml/.test(food.na || "")) return "ml";
     return "g";
@@ -5979,17 +5998,13 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     function viewDay() {
       const comp = S.entries.map((e) => ({ e, c: computeEntry(e, foodById(e.foodId)) }));
       const { total, missing } = sumEntries(comp.map((x) => x.c));
-      const kcal = total.kcal || 0;
-      const left = DAILY_KCAL - kcal;
-      const pct = Math.min(100, kcal / DAILY_KCAL * 100);
+      const rm = ringModel(total.kcal || 0, DAILY_KCAL);
+      const left = rm.bezCile ? 0 : rm.zbyva;
       const incomplete = comp.some((x) => !x.c.complete);
-      const R = 52, CIRC = 2 * Math.PI * R;
-      const ringOff = CIRC * (1 - Math.max(0, Math.min(100, pct)) / 100);
       return `${dateBar()}
       <section class="sum">
         <div class="ringwrap">
-          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ringbg" cx="60" cy="60" r="${R}"></circle><circle class="ringfg ${left < 0 ? "over" : ""}" cx="60" cy="60" r="${R}" style="stroke-dasharray:${nf(CIRC, 1)};stroke-dashoffset:${nf(ringOff, 1)}"></circle></svg>
-          <div class="ringmid"><div class="big"><span class="kc">${nf(kcal, 0)}</span> <span class="of">/ ${DAILY_KCAL} kcal</span></div>${left >= 0 ? `<span class="pctpill">${Math.round(pct)} %</span>` : `<span class="pctpill over">+${nf(-left, 0)}</span>`}</div>
+          ${ringHtml(rm)}
         </div>
         <div class="left">${left >= 0 ? `Zbývá <b>${nf(left, 0)} kcal</b>` : `Překročeno o <b>${nf(-left, 0)} kcal</b>`}${incomplete ? ' · <span class="tag warn">neúplné</span>' : ""}</div>
         <div class="macros">${NUTRIENTS.slice(1).map((n) => `<div><span>${n.label}</span><b>${nf(total[n.key])} g</b>${missing[n.key] ? `<small>${missing[n.key]}× chybí</small>` : ""}</div>`).join("")}</div>
