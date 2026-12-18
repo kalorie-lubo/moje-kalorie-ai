@@ -5953,10 +5953,15 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     function foodSelect(name, val) {
       return `<select name="${name}"><option value="">— není v databázi —</option>${S.foods.map((f) => `<option value="${f.id}" ${f.id === val ? "selected" : ""}>${esc(f.nazev)}</option>`).join("")}</select>`;
     }
+    function genericQuickRow(name, kind, key) {
+      const matches = searchGeneric(name);
+      if (!matches.length) return "";
+      return `<div class="btns">${matches.slice(0, 3).map((r, gi) => `<button type="button" class="small" data-act="genericquick" data-v="${kind}:${key}:${gi}">${esc(r.nazev)} – ${nf(r.kcal, 0)} kcal/100 g</button>`).join("")}</div>`;
+    }
     function entryEditor(e) {
       return `<form class="editor" data-form="entry" data-v="${e.id}">
       <label>Potravina ${foodSelect("foodId", e.foodId)}</label>
-      ${!e.foodId ? `<button type="button" class="small" data-act="newfoodentry" data-v="${e.id}">Nová potravina „${esc(e.name)}“</button>` : ""}
+      ${!e.foodId ? `${genericQuickRow(e.name, "entry", e.id)}<button type="button" class="small" data-act="newfoodentry" data-v="${e.id}">Nová potravina „${esc(e.name)}“</button>` : ""}
       <div class="two"><label>Množství <input name="value" inputmode="decimal" value="${esc(fmtNum(e.value))}"></label><label>Jednotka ${unitSelect("unit", e.unit)}</label></div>
       <label>Nebo přesně v gramech / ml <input name="gramy" inputmode="decimal" value="${esc(e.gramy == null ? "" : fmtNum(e.gramy))}" placeholder="nepovinné"></label>
       <label>Jídlo <select name="meal">${MEALS2.map(([id, l]) => `<option value="${id}" ${id === e.meal ? "selected" : ""}>${l}</option>`).join("")}</select></label>
@@ -6005,6 +6010,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       ${it.notes.length ? `<div class="note">${it.notes.map(esc).join(" ")}</div>` : ""}
       <div class="calc ${calc.ok ? "" : "warn"}">${esc(calc.text)}</div>
       ${calc.needConv && it.foodId ? `<div class="conv">Kolik ${baseOf(foodById(it.foodId))} má 1 ${esc(UNITS[calc.needConv].label)} této potraviny? <input data-conv="${i}" inputmode="decimal" placeholder="zvaž a zapiš"><button data-act="saveconv" data-v="${i}">Uložit převod</button></div>` : ""}
+      ${!it.foodId ? genericQuickRow(it.name, "review", i) : ""}
       <div class="btns">${flag ? `<button class="primary small" data-act="answer" data-v="${i}">Je to v pořádku</button>` : ""}
         ${!it.foodId ? `<button class="small" data-act="newfood" data-v="${i}">Nová potravina „${esc(it.name)}“</button>` : ""}
         <button class="small danger" data-act="delitem" data-v="${i}">Odebrat</button></div></div>`;
@@ -6381,6 +6387,33 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.editFood = f;
           S.labelNotes = ["Obecná (USDA) hodnota pro surovinu, ne z konkrétní etikety – je to průměr, tvůj kus se může lišit."];
           flash(`Vyplněno obecnou hodnotou: „${r.nazev}“.`);
+          return;
+        }
+        case "genericquick": {
+          const [kind, key, giStr] = String(v).split(":");
+          const name = kind === "entry" ? (S.entries.find((x) => x.id === key) || {}).name : S.review && S.review.items[Number(key)] ? S.review.items[Number(key)].name : null;
+          if (!name) return;
+          const r = searchGeneric(name)[Number(giStr)];
+          if (!r) return;
+          let food = S.foods.find((f) => f.nazev.trim().toLowerCase() === r.nazev.trim().toLowerCase());
+          if (!food) {
+            food = await store.saveFood({ nazev: r.nazev, zaklad: "g", zdroj: "odhad (neověřeno)", prevody: {}, aliasy: [], kcal: r.kcal, bilkoviny: r.bilkoviny, tuky: r.tuky, sacharidy: r.sacharidy, vlaknina: r.vlaknina ?? null });
+            await reload();
+          }
+          if (kind === "entry") {
+            const e = S.entries.find((x) => x.id === key);
+            if (!e) return;
+            await store.saveEntry({ ...e, foodId: food.id });
+            S.editEntry = null;
+            await reload();
+            flash(`„${e.name}“ propojeno s „${food.nazev}“ (odhad, neověřeno).`);
+            return;
+          }
+          if (S.review) {
+            const it = S.review.items[Number(key)];
+            if (it) it.foodId = food.id;
+            flash(`„${name}“ propojeno s „${food.nazev}“ (odhad, neověřeno).`);
+          }
           return;
         }
         case "offpick": {
