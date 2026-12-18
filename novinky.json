@@ -72,6 +72,46 @@
       "zdroj": "odhad podle mléka Miil Trvanlivé polotučné 1,5 % (Rohlik), 18. 12. 2026",
       "kcal": 45, "kj": 190, "bilkoviny": 3.2, "sacharidy": 4.7, "cukry": 4.7, "tuky": 1.5, "nasycene": 0.9, "sul": 0.12,
       "prevody": {}, "aliasy": ["bílý jogurt", "domácí jogurt"]
+    },
+    {
+      "id": "f-miil-gouda-47",
+      "nazev": "Miil Gouda 47% bloček",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 356, "kj": 1478, "bilkoviny": 26, "sacharidy": 0, "cukry": 0, "tuky": 28, "nasycene": 19, "vlaknina": 0, "sul": 1.6,
+      "prevody": {}, "aliasy": ["gouda", "sýr gouda", "miil gouda"]
+    },
+    {
+      "id": "f-agro-jesenice-jahody",
+      "nazev": "Mražené jahody (Agro Jesenice)",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 36, "kj": 153, "bilkoviny": 0.8, "sacharidy": 7.4, "cukry": 7.4, "tuky": 0.1, "nasycene": 0, "vlaknina": 0.8, "sul": 0,
+      "prevody": {}, "aliasy": ["jahody mražené", "mražené jahody"]
+    },
+    {
+      "id": "f-rohlikuv-chleb-sedmnactka",
+      "nazev": "Rohlíkův chléb sedmnáctka",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 240, "kj": 1017, "bilkoviny": 6.9, "sacharidy": 48, "cukry": 1.3, "tuky": 1.6, "nasycene": 0.2, "vlaknina": 0, "sul": 1.4,
+      "prevody": {}, "aliasy": ["chléb sedmnáctka", "rohlíkův chléb"]
+    },
+    {
+      "id": "f-miil-maslo-82",
+      "nazev": "Miil Máslo 82%",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 743, "kj": 3054, "bilkoviny": 0.7, "sacharidy": 0.5, "cukry": 0.5, "tuky": 82, "nasycene": 55, "vlaknina": 0, "sul": 0.03,
+      "prevody": {}, "aliasy": ["máslo miil", "máslo 82%"]
+    },
+    {
+      "id": "f-kitchin-ryze-basmati",
+      "nazev": "Kitchin Rýže basmati",
+      "zaklad": "g",
+      "zdroj": "Rohlik.cz – popis produktu (nutriční hodnoty), 18. 12. 2026",
+      "kcal": 362, "kj": 1510, "bilkoviny": 9, "sacharidy": 79, "cukry": 0.5, "tuky": 0.5, "nasycene": 0.1, "vlaknina": 0.7, "sul": 0.01,
+      "prevody": {}, "aliasy": ["rýže basmati", "basmati rýže"]
     }
   ],
   "entries": [],
