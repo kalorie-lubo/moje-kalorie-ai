@@ -6008,7 +6008,13 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       const f = foodById(e.foodId);
       const qty = e.gramy != null ? `${fmtNum(e.gramy)} ${f ? baseOf(f) : "g"}` : `${fmtNum(e.value)} ${unitText(e.value, e.unit)}`;
       const conv = c.amount != null && e.gramy == null && UNITS[e.unit] && !UNITS[e.unit].base ? ` <small>(${nf(c.amount, 0)} ${c.basis})</small>` : "";
-      const prob = !f ? "není v databázi" : c.amount == null ? `chybí převod: ${c.missing}` : !c.complete ? "neúplné hodnoty" : "";
+      let prob;
+      if (!f) {
+        const m = matchFood(e.name, catalog());
+        prob = m.status === "nejednoznacna" && m.candidates.length ? `víc podobných potravin (${m.candidates.map((x) => x.name).join(", ")}) – uprav a vyber tu pravou` : "není v databázi";
+      } else {
+        prob = c.amount == null ? `chybí převod: ${c.missing}` : !c.complete ? "neúplné hodnoty" : "";
+      }
       if (S.editEntry === e.id) return entryEditor(e);
       return `<div class="row" data-act="editentry" data-v="${e.id}"><div class="nm">${esc(f ? f.nazev : e.name)}${f && e.name && e.name.toLowerCase() !== f.nazev.toLowerCase() ? `<small>zapsáno jako „${esc(e.name)}“</small>` : ""}${prob ? `<small class="warn">${esc(prob)}</small>` : ""}</div>
       <div class="q">${esc(qty)}${conv}</div><div class="k">${c.nutrients.kcal == null ? "–" : nf(c.nutrients.kcal, 0)}</div></div>`;
