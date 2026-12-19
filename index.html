@@ -1328,7 +1328,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         if (!mq) continue;
         const cls = mq === q.length && me === e.length ? 3 : mq === q.length ? 2 : 1;
         const score = cls * 10 + mq / q.length + me / e.length;
-        if (!best || score > best.score) best = { food, cls, score };
+        if (!best || score > best.score) best = { food, cls, score, mq, me, etok: e.length };
       }
       if (best) scored.push(best);
     }
@@ -1341,8 +1341,15 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       return { status: "nejednoznacna", food: null, candidates: c.map((s) => s.food) };
     }
     if (top.cls === 3) return { status: "presna", food: top.food, candidates: [top.food] };
-    if (top.cls === 2) return { status: "obecna", food: top.food, candidates: [top.food] };
-    return { status: "neznama", food: null, candidates: [], suggestions: scored.slice(0, 4).map((s) => s.food) };
+    if (top.cls === 2) {
+      const ft = nameTokens(top.food.name);
+      if (q.length === 1 && ft.length > 1 && !stemEq(q[0], ft[0])) {
+        return { status: "neznama", food: null, candidates: [], suggestions: scored.filter((s) => s.cls === 2).slice(0, 4).map((s) => s.food) };
+      }
+      return { status: "obecna", food: top.food, candidates: [top.food] };
+    }
+    const ok = scored.filter((s) => s.mq / q.length >= 0.5 && s.me / s.etok >= 0.5);
+    return { status: "neznama", food: null, candidates: [], suggestions: ok.slice(0, 4).map((s) => s.food) };
   }
 
   // src/nutrition.js
@@ -6869,7 +6876,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
 
   // web/app.js
   var clone2 = (x) => JSON.parse(JSON.stringify(x));
-  var APP_VERSION = "0.4.3";
+  var APP_VERSION = "0.4.4";
   var MEALS2 = [
     ["snidane", "Snídaně"],
     ["dopoledni_svacina", "Dopolední svačina"],
