@@ -134,14 +134,19 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     }
   }
   UNIT_FORMS.sort((a, b) => b.words.length - a.words.length || b.words[0].length - a.words[0].length);
-  // Obecné (nekonkrétní) odhady gramů/ml na jednotku, jen pro jednotky bez vlastního základu (f/base).
-  // Používají se VÝHRADNĚ jako dočasná náhrada, dokud uživatel u konkrétní potraviny neuloží
-  // vlastní přesnou hodnotu (ta má vždy přednost). Jde o hrubé průměry z běžných kuchyňských
-  // tabulek, ne o změřenou hodnotu pro danou potravinu – proto se v appce vždy označují jako odhad.
   var GENERIC_PREVODY = {
-    KL: 5, CL: 5, lzicka: 5, PL: 15,
-    hrnek: 250, hrst: 30, spetka: 1, odmerka: 30,
-    kelimek: 150, miska: 250, salek: 200, naberacka: 150
+    KL: 5,
+    CL: 5,
+    lzicka: 5,
+    PL: 15,
+    hrnek: 250,
+    hrst: 30,
+    spetka: 1,
+    odmerka: 30,
+    kelimek: 150,
+    miska: 250,
+    salek: 200,
+    naberacka: 150
   };
   var UNITS = Object.fromEntries(UNIT_DEFS.map((u) => [u.id, u]));
   var PLURAL = {
@@ -1337,7 +1342,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     }
     if (top.cls === 3) return { status: "presna", food: top.food, candidates: [top.food] };
     if (top.cls === 2) return { status: "obecna", food: top.food, candidates: [top.food] };
-    return { status: "neznama", food: null, candidates: [] };
+    return { status: "neznama", food: null, candidates: [], suggestions: scored.slice(0, 4).map((s) => s.food) };
   }
 
   // src/nutrition.js
@@ -6864,7 +6869,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
 
   // web/app.js
   var clone2 = (x) => JSON.parse(JSON.stringify(x));
-  var APP_VERSION = "0.4.1";
+  var APP_VERSION = "0.4.2";
   var MEALS2 = [
     ["snidane", "Snídaně"],
     ["dopoledni_svacina", "Dopolední svačina"],
@@ -6964,14 +6969,15 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       const rm = ringModel(total.kcal || 0, DAILY_KCAL);
       const left = rm.bezCile ? 0 : rm.zbyva;
       const incomplete = comp.some((x) => !x.c.complete);
+      const estimated = comp.some((x) => x.c.estimated);
       return `${dateBar()}
       <section class="sum">
         <div class="ringwrap">
           ${ringHtml(rm)}
         </div>
-        <div class="left">${left >= 0 ? `Zbývá <b>${nf(left, 0)} kcal</b>` : `Překročeno o <b>${nf(-left, 0)} kcal</b>`}${incomplete ? ' · <span class="tag warn">neúplné</span>' : ""}</div>
+        <div class="left">${left >= 0 ? `Zbývá <b>${nf(left, 0)} kcal</b>` : `Překročeno o <b>${nf(-left, 0)} kcal</b>`}${incomplete ? ' · <span class="tag warn">neúplné</span>' : ""}${estimated ? ' · <span class="tag warn">obsahuje odhad ⚠</span>' : ""}</div>
         <div class="macros">${NUTRIENTS.slice(1).map((n) => `<div><span>${n.label}</span><b>${nf(total[n.key])} g</b>${missing[n.key] ? `<small>${missing[n.key]}× chybí</small>` : ""}</div>`).join("")}</div>
-        ${incomplete ? `<p class="note">Neúplné = u některé položky chybí potravina, hodnota nebo převod, který appka nemůže ani obecně odhadnout. Takové položky se do součtu nepočítají. Položky označené ⚠ použily obecný odhad převodu jednotky (ne přesnou hodnotu pro tuto potravinu) – zkontroluj je a uprav v Potravinách.</p>` : ""}
+        ${incomplete || estimated ? `<p class="note">Neúplné = u některé položky chybí potravina, hodnota nebo převod, který appka nemůže ani obecně odhadnout. Takové položky se do součtu nepočítají. Položky označené ⚠ použily obecný odhad převodu jednotky (ne přesnou hodnotu pro tuto potravinu) – zkontroluj je a uprav v Potravinách.</p>` : ""}
       </section>
       ${MEALS2.map(([id, label]) => {
         const items = comp.filter((x) => x.e.meal === id);
@@ -6993,6 +6999,8 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           const shown = m.candidates.slice(0, 4).map((x) => x.name);
           const extra = m.candidates.length > shown.length ? ` a dalších ${m.candidates.length - shown.length}` : "";
           prob = `víc podobných potravin (${shown.join(", ")}${extra}) – uprav a vyber tu pravou`;
+        } else if (m.suggestions && m.suggestions.length) {
+          prob = `není v databázi – podobné: ${m.suggestions.map((x) => x.name).join(", ")} (klepni a vyber, pokud jde o stejnou potravinu)`;
         } else {
           prob = "není v databázi";
         }
