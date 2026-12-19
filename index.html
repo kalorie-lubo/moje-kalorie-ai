@@ -134,6 +134,15 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     }
   }
   UNIT_FORMS.sort((a, b) => b.words.length - a.words.length || b.words[0].length - a.words[0].length);
+  // Obecné (nekonkrétní) odhady gramů/ml na jednotku, jen pro jednotky bez vlastního základu (f/base).
+  // Používají se VÝHRADNĚ jako dočasná náhrada, dokud uživatel u konkrétní potraviny neuloží
+  // vlastní přesnou hodnotu (ta má vždy přednost). Jde o hrubé průměry z běžných kuchyňských
+  // tabulek, ne o změřenou hodnotu pro danou potravinu – proto se v appce vždy označují jako odhad.
+  var GENERIC_PREVODY = {
+    KL: 5, CL: 5, lzicka: 5, PL: 15,
+    hrnek: 250, hrst: 30, spetka: 1, odmerka: 30,
+    kelimek: 150, miska: 250, salek: 200, naberacka: 150
+  };
   var UNITS = Object.fromEntries(UNIT_DEFS.map((u) => [u.id, u]));
   var PLURAL = {
     lzicka: ["lžička", "lžičky", "lžiček", "lžičky"],
@@ -1366,8 +1375,10 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       return { amount, basis, how: `hustota ${d} g/ml` };
     }
     const conv = (food.prevody || {})[unitId];
-    if (conv == null) return { amount: null, missing: `kolik ${basis} má 1 ${u.label}` };
-    return { amount: value * conv, basis, how: `1 ${u.label} = ${conv} ${basis}` };
+    if (conv != null) return { amount: value * conv, basis, how: `1 ${u.label} = ${conv} ${basis}` };
+    const generic = GENERIC_PREVODY[unitId];
+    if (generic != null) return { amount: value * generic, basis, how: `odhad 1 ${u.label} ≈ ${generic} ${basis} (obecná hodnota, uprav v Potravinách)`, estimated: true };
+    return { amount: null, missing: `kolik ${basis} má 1 ${u.label}` };
   }
   function nutrientsFor(amount, food) {
     const out = {};
@@ -1383,7 +1394,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       return { amount: entry.gramy, basis: baseOf(food), how: "zadáno ručně", nutrients: nutrientsFor(entry.gramy, food), complete: isComplete(food) };
     }
     const r = toBaseAmount(entry.value, entry.unit, food);
-    return { ...r, nutrients: nutrientsFor(r.amount, food), complete: r.amount != null && isComplete(food) };
+    return { ...r, nutrients: nutrientsFor(r.amount, food), complete: r.amount != null && isComplete(food), estimated: !!r.estimated };
   }
   function isComplete(food) {
     return NUTRIENTS.every((n) => food[n.key] != null);
@@ -6853,7 +6864,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
 
   // web/app.js
   var clone2 = (x) => JSON.parse(JSON.stringify(x));
-  var APP_VERSION = "0.4.0";
+  var APP_VERSION = "0.4.1";
   var MEALS2 = [
     ["snidane", "Snídaně"],
     ["dopoledni_svacina", "Dopolední svačina"],
@@ -6960,7 +6971,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         </div>
         <div class="left">${left >= 0 ? `Zbývá <b>${nf(left, 0)} kcal</b>` : `Překročeno o <b>${nf(-left, 0)} kcal</b>`}${incomplete ? ' · <span class="tag warn">neúplné</span>' : ""}</div>
         <div class="macros">${NUTRIENTS.slice(1).map((n) => `<div><span>${n.label}</span><b>${nf(total[n.key])} g</b>${missing[n.key] ? `<small>${missing[n.key]}× chybí</small>` : ""}</div>`).join("")}</div>
-        ${incomplete ? `<p class="note">Neúplné = u některé položky chybí potravina, hodnota nebo převod. Takové položky se do součtu nepočítají (nic se neodhaduje).</p>` : ""}
+        ${incomplete ? `<p class="note">Neúplné = u některé položky chybí potravina, hodnota nebo převod, který appka nemůže ani obecně odhadnout. Takové položky se do součtu nepočítají. Položky označené ⚠ použily obecný odhad převodu jednotky (ne přesnou hodnotu pro tuto potravinu) – zkontroluj je a uprav v Potravinách.</p>` : ""}
       </section>
       ${MEALS2.map(([id, label]) => {
         const items = comp.filter((x) => x.e.meal === id);
@@ -6986,10 +6997,11 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           prob = "není v databázi";
         }
       } else {
-        prob = c.amount == null ? `chybí převod: ${c.missing}` : !c.complete ? "neúplné hodnoty" : "";
+        prob = c.amount == null ? `chybí převod: ${c.missing}` : c.estimated ? `⚠ odhad převodu (uprav v Potravinách)` : !c.complete ? "neúplné hodnoty" : "";
       }
+      const offerConv = f && (c.amount == null || c.estimated) && UNITS[e.unit] && !UNITS[e.unit].base;
       if (S.editEntry === e.id) return entryEditor(e);
-      return `<div class="row" data-act="editentry" data-v="${e.id}"><div class="nm">${esc(f ? f.nazev : e.name)}${f && e.name && e.name.toLowerCase() !== f.nazev.toLowerCase() ? `<small>zapsáno jako „${esc(e.name)}“</small>` : ""}${prob ? `<small class="warn">${esc(prob)}</small>` : ""}</div>
+      return `<div class="row" data-act="editentry" data-v="${e.id}"><div class="nm">${esc(f ? f.nazev : e.name)}${f && e.name && e.name.toLowerCase() !== f.nazev.toLowerCase() ? `<small>zapsáno jako „${esc(e.name)}“</small>` : ""}${prob ? `<small class="warn">${esc(prob)}</small>` : ""}${offerConv ? `<button type="button" class="small" data-act="editfood" data-v="${f.id}">Doplnit převod</button>` : ""}</div>
       <div class="q">${esc(qty)}${conv}</div><div class="k">${c.nutrients.kcal == null ? "–" : nf(c.nutrients.kcal, 0)}</div></div>`;
     }
     function unitSelect(name, val) {
@@ -7028,7 +7040,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       const entry = { value: it.value, unit: it.unit, gramy: it.gramy };
       const c = computeEntry(entry, f);
       if (c.amount == null) return { text: `chybí převod: ${c.missing}`, ok: false, needConv: it.gramy == null && UNITS[it.unit] && !UNITS[it.unit].base ? it.unit : null, needDensity: /hustota/.test(c.missing || "") };
-      return { text: `${nf(c.amount, 0)} ${c.basis} = ${nf(c.nutrients.kcal, 0)} kcal${c.complete ? "" : " (neúplné hodnoty)"}`, ok: true };
+      return { text: `${nf(c.amount, 0)} ${c.basis} = ${nf(c.nutrients.kcal, 0)} kcal${c.complete ? "" : " (neúplné hodnoty)"}${c.estimated ? " – odhad převodu, zkontroluj" : ""}`, ok: true, estimated: c.estimated, needConv: c.estimated && it.gramy == null && UNITS[it.unit] && !UNITS[it.unit].base ? it.unit : null };
     }
     function reviewView(r) {
       const ready = r.items.length && r.items.every((it) => itemReady(it));
@@ -7053,7 +7065,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       <div class="three"><label>Množství <input data-f="value" inputmode="decimal" value="${esc(it.value == null || isNaN(it.value) ? "" : fmtNum(it.value))}"></label><label>Jednotka <select data-f="unit"><option value="">—</option>${UNIT_ORDER.map((u) => `<option value="${u}" ${u === it.unit ? "selected" : ""}>${esc(UNITS[u].label)}</option>`).join("")}</select></label>
         <label>nebo g / ml <input data-f="gramy" inputmode="decimal" value="${esc(it.gramy == null ? "" : fmtNum(it.gramy))}"></label></div>
       ${it.notes.length ? `<div class="note">${it.notes.map(esc).join(" ")}</div>` : ""}
-      <div class="calc ${calc.ok ? "" : "warn"}">${esc(calc.text)}</div>
+      <div class="calc ${calc.ok && !calc.estimated ? "" : "warn"}">${esc(calc.text)}</div>
       ${calc.needConv && it.foodId ? `<div class="conv">Kolik ${baseOf(foodById(it.foodId))} má 1 ${esc(UNITS[calc.needConv].label)} této potraviny? <input data-conv="${i}" inputmode="decimal" placeholder="zvaž a zapiš"><button data-act="saveconv" data-v="${i}">Uložit převod</button></div>` : ""}
       ${!it.foodId ? genericQuickRow(it.name, "review", i) : ""}
       <div class="btns">${flag ? `<button class="primary small" data-act="answer" data-v="${i}">Je to v pořádku</button>` : ""}
@@ -7328,6 +7340,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         }
         case "editfood":
           S.editFood = clone2(foodById(v));
+          S.tab = "potraviny";
           S.offQuery = "";
           S.offResults = null;
           S.offOpen = false;
