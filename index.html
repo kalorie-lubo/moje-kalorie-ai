@@ -2024,6 +2024,48 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     return { ok: true, results };
   }
 
+  // src/doplnit.js
+  var FIELDS = ["kcal", "bilkoviny", "sacharidy", "tuky", "vlaknina", "cukry", "nasycene", "sul"];
+  var isNum = (v) => typeof v === "number" && Number.isFinite(v);
+  var norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  function missingFields(food) {
+    return FIELDS.filter((k) => !isNum(food[k]));
+  }
+  function rankCandidates(food, cands) {
+    const out = [];
+    for (const c of cands) {
+      let shoda = null;
+      if (food.ean && c.ean && String(food.ean) === String(c.ean)) shoda = "ean";
+      else if (norm(food.nazev) && norm(food.nazev) === norm(c.nazev) && norm(food.vyrobce) && norm(food.vyrobce) === norm(c.vyrobce)) shoda = "nazev+vyrobce";
+      else if (norm(food.nazev) && norm(food.nazev) === norm(c.nazev)) shoda = "nazev";
+      if (shoda) out.push({ ...c, shoda });
+    }
+    const order = { ean: 0, "nazev+vyrobce": 1, nazev: 2 };
+    return out.sort((a, b) => order[a.shoda] - order[b.shoda]);
+  }
+  function planFill(food, cand) {
+    const fills = {}, conflicts = {}, stillMissing = [];
+    if ((cand.zaklad || "g") !== (food.zaklad || "g")) return { ok: false, reason: "Základ (100 g / 100 ml) se liší – nedoplňuje se.", fills, conflicts, stillMissing: missingFields(food) };
+    for (const k of FIELDS) {
+      const mine = food[k], theirs = cand[k];
+      if (!isNum(mine)) {
+        if (isNum(theirs)) fills[k] = theirs;
+        else stillMissing.push(k);
+      } else if (isNum(theirs) && Math.abs(mine - theirs) > Math.max(0.5, Math.abs(mine) * 0.05)) conflicts[k] = { moje: mine, db: theirs };
+    }
+    return { ok: true, fills, conflicts, stillMissing };
+  }
+  function applyFill(food, plan, confirmed, zdroj = "Open Food Facts (neověřeno)") {
+    if (confirmed !== true || !plan.ok) return { food, changed: [] };
+    const next = { ...food }, changed = [];
+    for (const [k, v] of Object.entries(plan.fills)) if (!isNum(next[k])) {
+      next[k] = v;
+      changed.push(k);
+    }
+    if (changed.length) next.doplneno = { zdroj, pole: [.../* @__PURE__ */ new Set([...food.doplneno?.pole || [], ...changed])] };
+    return { food: next, changed };
+  }
+
   // src/generic.js
   var GENERIC_FOODS = [
     // USDA: Chicken Breast Meat (Broilers or Fryers, Roasted, Cooked)
@@ -6511,10 +6553,10 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     const x = h.join("");
     return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
   }
-  var norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  var norm2 = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
   var sha2562 = (text) => createHash("sha256").update(text).digest("hex");
   function puvodZeZdroje(z) {
-    const t = norm(z);
+    const t = norm2(z);
     if (/etiket/.test(t)) return "ETIKETA";
     if (/open food facts|\boff\b/.test(t)) return "DATABAZE_OFF";
     if (/usda|obecn/.test(t)) return "DATABAZE_OBECNA";
@@ -6554,7 +6596,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       if (!mapa.has(f.id)) mapa.set(f.id, { ...ids, zaklad });
       let vyrobce_id = null;
       if (f.vyrobce) {
-        const k = norm(f.vyrobce);
+        const k = norm2(f.vyrobce);
         vyrobce_id = detId("vyrobce", k);
         if (!vyrobci.has(k)) {
           vyrobci.set(k, 1);
@@ -6580,7 +6622,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       if (f.hustota != null) e("PREVOD_PRIDAN", `prevod|${f.id}|__hustota`, { varianta_id: ids.varianta, jednotka: "__hustota", hodnota: f.hustota, puvod: "v1" });
       const skupiny = /* @__PURE__ */ new Map();
       for (const a of f.aliasy || []) {
-        const k = norm(a);
+        const k = norm2(a);
         if (!skupiny.has(k)) skupiny.set(k, []);
         const sk = skupiny.get(k);
         if (!sk.includes(a)) sk.push(a);
@@ -6876,7 +6918,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
 
   // web/app.js
   var clone2 = (x) => JSON.parse(JSON.stringify(x));
-  var APP_VERSION = "0.4.4";
+  var APP_VERSION = "0.4.5";
   var MEALS2 = [
     ["snidane", "Snídaně"],
     ["dopoledni_svacina", "Dopolední svačina"],
@@ -7138,9 +7180,25 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       ${list.map((f) => `<div class="row" data-act="editfood" data-v="${f.id}"><div class="nm">${esc(f.nazev)}<small>${esc([f.vyrobce, f.zdroj].filter(Boolean).join(" · "))}${(f.aliasy || []).length ? ` · také: ${esc(f.aliasy.join(", "))}` : ""}</small></div>
         <div class="q">${f.kcal == null ? '<span class="warn">kcal chybí</span>' : `${fmtNum(f.kcal)} kcal`}<small>/100 ${baseOf(f)}</small></div></div>`).join("")}</section>`;
     }
+    function dbFillCard(f) {
+      const d = S.dbFill;
+      const miss = missingFields(f);
+      if (!d) return miss.length ? `<div class="btns"><button type="button" data-act="dbfill">Doplnit z databáze (chybí: ${miss.map((k) => (FOOD_FIELDS.find((x) => x[0] === k) || [k, k])[1]).join(", ")})</button></div>` : "";
+      const close = '<button type="button" data-act="dbcancel">Zavřít bez změny</button>';
+      if (d.status === "none") return `<div class="iss" data-dbfill="none">V Open Food Facts jsem nenašel výrobek se stejným názvem ani kódem. Nic nedoplňuji; vyplň hodnoty ručně z etikety.<div class="btns">${close}</div></div>`;
+      if (d.status === "cands") return `<div class="iss" data-dbfill="cands">Našel jsem víc shod. Vyber jednu (nic se zatím nemění):${d.list.map((c, i) => `<button type="button" class="row" data-act="dbpick" data-v="${i}"><span class="nm">${esc(c.nazev)}<small>${esc([c.vyrobce, c.baleni, c.shoda === "nazev" ? "shoda jen podle názvu" : "shoda název + výrobce"].filter(Boolean).join(" · "))}</small></span></button>`).join("")}<div class="btns">${close}</div></div>`;
+      const { cand, plan } = d;
+      if (!plan.ok) return `<div class="iss" data-dbfill="nope">${esc(plan.reason)}<div class="btns">${close}</div></div>`;
+      const lab = (k) => (FOOD_FIELDS.find((x) => x[0] === k) || [k, k])[1];
+      const rows = Object.keys(plan.fills).map((k) => `<li>${esc(lab(k))}: <b>${esc(fmtNum(plan.fills[k]))}</b> – doplní se</li>`).concat(Object.entries(plan.conflicts).map(([k, c]) => `<li class="warn">${esc(lab(k))}: máš ${esc(fmtNum(c.moje))}, databáze ${esc(fmtNum(c.db))} – <b>nepřepíše se</b></li>`)).concat(plan.stillMissing.map((k) => `<li>${esc(lab(k))}: chybí i v databázi – zůstane prázdné</li>`));
+      return `<div class="iss" data-dbfill="plan"><b>Open Food Facts (neověřeno)</b>: ${esc(cand.nazev || "")}${cand.vyrobce ? " · " + esc(cand.vyrobce) : ""}${d.baleni ? " · " + esc(d.baleni) : ""}
+      <ul>${rows.join("")}</ul><p class="note">Doplní se jen prázdná pole, existující hodnoty zůstanou. Potom ještě zkontroluj a ulož potravinu.</p>
+      <div class="btns">${Object.keys(plan.fills).length ? '<button type="button" class="primary" data-act="dbconfirm">Doplnit prázdná pole</button>' : ""}${close}</div></div>`;
+    }
     function foodForm(f) {
       const prev = Object.entries(f.prevody || {});
       return `<form class="card" data-form="food"><h2>${f.id ? "Upravit potravinu" : "Nová potravina"}</h2>
+      ${dbFillCard(f)}
       <details class="lbl" ${S.labelOpen ? "open" : ""}><summary>Vyplnit z etikety</summary>
         <p class="note">Vyfoť nutriční tabulku, na fotce podrž prst na textu (Živý text), zvol „Vybrat vše“ a „Kopírovat“ a vlož ho sem.</p>
         <textarea name="labeltext" placeholder="Energie 281 kJ / 66 kcal&#10;Tuky 0,2 g …">${esc(S.labelText || "")}</textarea>
@@ -7354,6 +7412,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           break;
         }
         case "editfood":
+          S.dbFill = null;
           S.editFood = clone2(foodById(v));
           S.tab = "potraviny";
           S.offQuery = "";
@@ -7363,6 +7422,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.genericResults = null;
           break;
         case "cancelfood": {
+          S.dbFill = null;
           S.editFood = null;
           S.offQuery = "";
           S.offResults = null;
@@ -7410,6 +7470,71 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.labelNotes = [`Vyplněno z etikety: ${keys.length} hodnot. Zkontroluj je proti etiketě.`, ...r.notes, ...r.missing.length ? [`Na etiketě nenalezeno: ${r.missing.join(", ")} – zůstává prázdné.`] : [], ...r.check ? ["Kontrola: kalorie odpovídají živinám."] : []];
           break;
         }
+        case "dbfill": {
+          const form = root.querySelector('form[data-form="food"]');
+          const { f } = readFoodForm(form);
+          S.editFood = f;
+          if (f.ean) {
+            flash("Hledám v Open Food Facts…");
+            const r = await lookupOFF(f.ean, fetchFn);
+            if (!r.ok) {
+              S.dbFill = null;
+              flash(r.reason, "warn");
+              return;
+            }
+            const cand = { ...r.food, ean: f.ean };
+            if (!rankCandidates(f, [cand]).length) {
+              S.dbFill = { status: "none" };
+              break;
+            }
+            S.dbFill = { status: "plan", cand, baleni: r.baleni, plan: planFill(f, cand) };
+            break;
+          }
+          if (!f.nazev) {
+            flash("Nejdřív vyplň název nebo čárový kód.", "warn");
+            return;
+          }
+          flash("Hledám v Open Food Facts…");
+          const sr = await searchOFF(f.nazev, fetchFn);
+          if (!sr.ok) {
+            S.dbFill = null;
+            flash(sr.reason, "warn");
+            return;
+          }
+          const list = rankCandidates(f, sr.results.filter((x) => x.code).map((x) => ({ ean: x.code, code: x.code, nazev: x.nazev, vyrobce: x.vyrobce, baleni: x.baleni })));
+          S.dbFill = list.length ? { status: "cands", list } : { status: "none" };
+          break;
+        }
+        case "dbpick": {
+          const c = S.dbFill && S.dbFill.list && S.dbFill.list[Number(v)];
+          if (!c) return;
+          const form = root.querySelector('form[data-form="food"]');
+          const { f } = readFoodForm(form);
+          S.editFood = f;
+          const r = await lookupOFF(c.code, fetchFn);
+          if (!r.ok) {
+            flash(r.reason, "warn");
+            return;
+          }
+          const cand = { ...r.food, ean: c.code };
+          S.dbFill = { status: "plan", cand, baleni: r.baleni || c.baleni, plan: planFill(f, cand) };
+          break;
+        }
+        case "dbconfirm": {
+          if (!S.dbFill || S.dbFill.status !== "plan") return;
+          const form = root.querySelector('form[data-form="food"]');
+          const { f } = readFoodForm(form);
+          const res = applyFill(f, planFill(f, S.dbFill.cand), true);
+          if (res.changed.length) res.food.zdroj = "Open Food Facts (neověřeno)";
+          S.editFood = res.food;
+          S.dbFill = null;
+          S.labelNotes = ["Hodnoty z Open Food Facts jsou neověřené. Porovnej je s etiketou a potom ulož potravinu."];
+          flash(`Doplněno polí: ${res.changed.length}. Zatím neuloženo.`);
+          return;
+        }
+        case "dbcancel":
+          S.dbFill = null;
+          break;
         case "offlookup": {
           const form = root.querySelector('form[data-form="food"]');
           const { f } = readFoodForm(form);
