@@ -1583,10 +1583,12 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         const byId = new Map(existingFoods.map((f) => [f.id, f]));
         const byName = new Map(existingFoods.map((f) => [(f.nazev || "").trim().toLowerCase(), f]));
         let addedFoods = 0, skippedFoods = 0, updatedFoods = 0;
+        const idMap = /* @__PURE__ */ new Map();
         for (const f of obj.foods) {
           const n = (f.nazev || "").trim().toLowerCase();
           const existing = byId.get(f.id) || byName.get(n);
           if (existing) {
+            idMap.set(f.id, existing.id);
             let changed = false;
             const updated = { ...existing };
             for (const [k, v] of Object.entries(f)) {
@@ -1633,7 +1635,27 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           entryIds.add(e.id);
           addedEntries++;
         }
-        return { addedFoods, skippedFoods, updatedFoods, addedEntries, skippedEntries };
+        const platny = (r) => r && typeof r.id === "string" && typeof r.nazev === "string" && Array.isArray(r.polozky) && r.polozky.length > 0 && r.polozky.every((p2) => p2 && typeof p2.nazev === "string" && typeof p2.foodId === "string" && typeof p2.gramy === "number" && p2.gramy > 0);
+        const inRec = ((obj.settings || []).find((x) => x.id === "recepty") || {}).value;
+        let addedRecipes = 0, skippedRecipes = 0;
+        if (Array.isArray(inRec) && inRec.length) {
+          const cur = (await backend.get("settings", "recepty") || {}).value || [];
+          const ids = new Set(cur.map((r) => r && r.id));
+          const names = new Set(cur.filter((r) => r && r.nazev).map((r) => r.nazev.trim().toLowerCase()));
+          const add = [];
+          for (const r of inRec) {
+            if (!platny(r) || ids.has(r.id) || names.has(r.nazev.trim().toLowerCase())) {
+              skippedRecipes++;
+              continue;
+            }
+            add.push({ ...r, polozky: r.polozky.map((p2) => ({ ...p2, foodId: idMap.get(p2.foodId) || p2.foodId })) });
+            ids.add(r.id);
+            names.add(r.nazev.trim().toLowerCase());
+            addedRecipes++;
+          }
+          if (add.length) await backend.put("settings", { id: "recepty", value: [...cur, ...add] });
+        }
+        return { addedFoods, skippedFoods, updatedFoods, addedEntries, skippedEntries, addedRecipes, skippedRecipes };
       }
     };
     return st;
@@ -2101,6 +2123,134 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       const n = normalize(f.nazev);
       return words.every((w) => n.includes(w));
     });
+  }
+
+  // src/slozene.js
+  var KEYS2 = [...NUTRIENTS.map((n) => n.key), ...EXTRA];
+  var norm2 = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  var VYCHOZI_PORCE = { "kureci maso": 100, "zelenina": 80, "tortilla": 62 };
+  function makeLine({ nazev, food = null, gramy = null, mnozstviZdroj = null }) {
+    return { nazev, food, gramy, mnozstviZdroj: gramy == null ? null : mnozstviZdroj || "uzivatel" };
+  }
+  function navrhniPorci(line) {
+    const tk = norm2(line.nazev).split(" ").filter(Boolean);
+    const key = Object.keys(VYCHOZI_PORCE).find((x) => x.split(" ").every((w) => tk.some((t) => t.slice(0, 3) === w.slice(0, 3))));
+    if (!key || line.gramy != null) return line;
+    return { ...line, gramy: VYCHOZI_PORCE[key], mnozstviZdroj: "vychozi" };
+  }
+  function breakdown(lines) {
+    const rows = lines.map((l) => {
+      const stav = [];
+      if (!l.food) stav.push("bez potraviny (hodnoty neznámé)");
+      if (l.gramy == null) stav.push("chybí množství");
+      const ok = l.food && l.gramy != null;
+      const n = ok ? nutrientsFor(l.gramy, l.food) : Object.fromEntries(KEYS2.map((k) => [k, null]));
+      const chybiPole = ok ? KEYS2.filter((k) => n[k] == null) : [];
+      if (chybiPole.length) stav.push("v potravině chybí: " + chybiPole.join(", "));
+      if (l.mnozstviZdroj === "vychozi") stav.push("množství = výchozí odhad");
+      const neoveren = !!(l.food && (l.food.doplneno || /neověřeno/i.test(l.food.zdroj || "")));
+      if (neoveren) stav.push("hodnoty neověřené (z databáze)");
+      return { nazev: l.nazev, gramy: l.gramy, mnozstviZdroj: l.mnozstviZdroj, zdrojHodnot: l.food ? l.food.zdroj || null : null, nutrients: n, chybiPole, stav, odhad: l.mnozstviZdroj === "vychozi", neoveren };
+    });
+    const total = Object.fromEntries(KEYS2.map((k) => [k, null]));
+    const missing = Object.fromEntries(KEYS2.map((k) => [k, []]));
+    for (const r of rows) for (const k of KEYS2) {
+      const v = r.nutrients[k];
+      if (v == null) missing[k].push(r.nazev);
+      else total[k] = (total[k] ?? 0) + v;
+    }
+    const neuplne = KEYS2.filter((k) => missing[k].length);
+    return {
+      rows,
+      total,
+      missing,
+      neuplne: neuplne.length > 0,
+      kcalJeMinimum: missing.kcal.length > 0 && total.kcal != null,
+      // „alespoň X kcal“
+      obsahujeOdhad: rows.some((r) => r.odhad),
+      obsahujeNeoverene: rows.some((r) => r.neoveren),
+      lzeUlozit: rows.every((r) => r.gramy != null && r.zdrojHodnot !== void 0 && !r.stav.includes("bez potraviny (hodnoty neznámé)"))
+    };
+  }
+  function saveRecipe(nazev, lines, confirmed, existing = []) {
+    if (confirmed !== true) return { ok: false, reason: "bez potvrzení se nic neukládá", recipes: existing };
+    if (!nazev || !nazev.trim()) return { ok: false, reason: "chybí název", recipes: existing };
+    if (lines.some((l) => l.gramy == null || !l.food)) return { ok: false, reason: "recept nelze uložit s chybějícím množstvím nebo bez potraviny", recipes: existing };
+    if (existing.some((r) => jeRecept(r) && norm2(r.nazev) === norm2(nazev))) return { ok: false, reason: "recept se stejným názvem už existuje", recipes: existing };
+    const rec = {
+      id: "rec-" + norm2(nazev).replace(/ /g, "-"),
+      nazev: nazev.trim(),
+      verze: 1,
+      polozky: lines.map((l) => ({ nazev: l.nazev, foodId: l.food.id, gramy: l.gramy, mnozstviZdroj: l.mnozstviZdroj, otisk: otisk(l.food) }))
+    };
+    return { ok: true, recipe: rec, recipes: [...existing, rec] };
+  }
+  var otiskStary = (f) => KEYS2.map((k) => f[k] ?? "").join("|");
+  var otisk = (f) => "v2|" + (f.zaklad || "g") + "|" + (f.hustota ?? "") + "|" + otiskStary(f);
+  var stejnyOtisk = (ulozeny, f) => String(ulozeny).startsWith("v2|") ? ulozeny === otisk(f) : ulozeny === otiskStary(f);
+  function jeRecept(r) {
+    return !!r && typeof r === "object" && typeof r.id === "string" && typeof r.nazev === "string" && Array.isArray(r.polozky) && r.polozky.length > 0 && r.polozky.every((p2) => p2 && typeof p2 === "object" && typeof p2.nazev === "string" && typeof p2.foodId === "string" && typeof p2.gramy === "number" && p2.gramy > 0);
+  }
+  function refreshRecipe(rec, foods) {
+    return { ...rec, verze: (rec.verze || 1) + 1, polozky: rec.polozky.map((p2) => {
+      const f = foods.find((x) => x.id === p2.foodId);
+      return f ? { ...p2, otisk: otisk(f) } : p2;
+    }) };
+  }
+  function receptNeuplny(rec, foods) {
+    return useRecipe(rec, foods, 1).bd.neuplne;
+  }
+  function useRecipe(rec, foods, faktor = 1) {
+    const zmeny = [], lines = [];
+    for (const p2 of rec.polozky) {
+      const food = foods.find((f) => f.id === p2.foodId) || null;
+      if (!food) zmeny.push(`${p2.nazev}: potravina už neexistuje`);
+      else if (!stejnyOtisk(p2.otisk, food)) zmeny.push(`${p2.nazev}: hodnoty potraviny se od uložení změnily`);
+      lines.push({ nazev: p2.nazev, food, gramy: p2.gramy * faktor, mnozstviZdroj: p2.mnozstviZdroj });
+    }
+    return { lines, zmeny, bd: breakdown(lines) };
+  }
+  var TYPY_JIDLA = ["polevka", "salat", "sendvic", "rizoto", "wrap", "burger", "pizza", "smoothie", "omacka", "gulas", "jidlo", "obed", "vecere", "krabicka", "bowl", "toast", "palacinky", "prilohu", "priloha", "zelenina", "maso"];
+  var OBECNA_SLOVA = ["priloha", "prilohou", "zelenina", "zeleninou", "omacka", "omackou", "maso", "masem", "salat", "salatem", "zeleninu"];
+  var AMOUNT = /(\d+(?:[.,]\d+)?)\s*(kg|g|dkg|ml|l)\b/i;
+  var toBase = (v, u) => ({ kg: v * 1e3, g: v, dkg: v * 10, l: v * 1e3, ml: v })[u.toLowerCase()];
+  function rozepis(text, { recipes = [], foods = [] } = {}) {
+    const raw = String(text || "").trim();
+    const rec = recipes.filter(jeRecept).find((r) => norm2(r.nazev) === norm2(raw));
+    if (rec) return { typ: "recept", recept: rec, parts: [], dotazy: [], vynechano: [], potvrdit: false };
+    const [hlavni, ...bez] = raw.split(/\s+bez\s+/i);
+    const vynechano = bez.map((x) => x.trim());
+    let kusy = hlavni.split(/,\s+|\s+(?:s|se|z|ze|na|v|ve|plus|a)\s+|\s*\+\s*/i).map((x) => x.trim()).filter(Boolean);
+    const typJidla = kusy.length > 1 && TYPY_JIDLA.includes(norm2(kusy[0])) && !["priloha", "zelenina", "maso", "omacka"].includes(norm2(kusy[0])) ? kusy[0] : null;
+    if (typJidla) kusy = kusy.slice(1);
+    const iSp = hlavni.search(/\s(s|se|z|ze|na|v|ve|plus)\s|\+/i);
+    const iCa = hlavni.search(/,\s/);
+    const mamSpojku = iSp >= 0;
+    if (!mamSpojku && !typJidla) {
+    }
+    const jenA = !mamSpojku && /\sa\s/i.test(hlavni);
+    if (kusy.length <= 1 && !typJidla || iCa >= 0 && (iSp < 0 || iCa < iSp) || !mamSpojku && !typJidla) {
+      const jednoslovny = TYPY_JIDLA.includes(norm2(kusy[0] || ""));
+      if (jednoslovny && !(kusy[0] && AMOUNT.test(kusy[0]))) return { typ: "bez_slozek", parts: [], vynechano, potvrdit: true, dotazy: ["Z čeho se jídlo skládá? Napiš suroviny nebo vyber uložený recept."] };
+      return { typ: "jednoduche", parts: [{ nazev: kusy[0] || raw }], vynechano, potvrdit: false, dotazy: [] };
+    }
+    const parts = kusy.map((k) => {
+      const m = k.match(AMOUNT);
+      const nazev = k.replace(AMOUNT, "").replace(/\s+/g, " ").trim();
+      const gramy = m ? toBase(Number(m[1].replace(",", ".")), m[2]) : null;
+      const mt = matchFood(nazev, foods.map((f) => ({ id: f.id, name: f.nazev, aliases: f.aliasy || [] })));
+      const food = mt.food ? foods.find((f) => f.id === mt.food.id) : null;
+      const obecne = OBECNA_SLOVA.includes(norm2(nazev));
+      const navrhy = [...new Set([mt.food && mt.food.id, ...(mt.candidates || []).map((c) => c.id), ...(mt.suggestions || []).map((x) => x.id || x)].filter(Boolean))];
+      return { nazev, gramy, mnozstviZdroj: gramy == null ? null : "uzivatel", food: mt.status === "presna" && !obecne ? food : null, navrhy: obecne ? [] : navrhy, stavShody: obecne ? "obecne_slovo" : mt.status, nazevObecny: obecne };
+    });
+    const dotazy = [];
+    for (const p2 of parts) {
+      if (p2.nazevObecny) dotazy.push(`„${p2.nazev}“ je příliš obecné – které konkrétní suroviny to jsou?`);
+      else if (!p2.food) dotazy.push(`„${p2.nazev}“ nemám v potravinách – vyber nebo přidej (etiketa/EAN).`);
+      if (p2.gramy == null) dotazy.push(`Kolik gramů: ${p2.nazev}?`);
+    }
+    return { typ: "rozpad", typJidla, parts, vynechano, potvrdit: true, jenVycet: jenA, dotazy };
   }
 
   // node_modules/@zxing/library/esm/core/BarcodeFormat.js
@@ -6094,7 +6244,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     if (x && typeof x === "object") return `{${Object.keys(x).sort().filter((k) => x[k] !== void 0).map((k) => JSON.stringify(k) + ":" + kanon(x[k])).join(",")}}`;
     return JSON.stringify(x);
   }
-  function otisk(ev) {
+  function otisk2(ev) {
     const { event_id, typ, cas, zarizeni, data } = ev;
     return createHash("sha256").update(kanon({ event_id, typ, cas, zarizeni, data })).digest("hex");
   }
@@ -6183,7 +6333,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
             vysledek = { stav: "karantena", duvod: "neplatna_udalost" };
             return;
           }
-          const o = otisk(ev);
+          const o = otisk2(ev);
           const drive = await p(S.udalosti.get(ev.event_id));
           if (drive && !(opakovani && drive.stav === "ceka_na_predka")) {
             if (drive.otisk === o) {
@@ -6553,10 +6703,10 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     const x = h.join("");
     return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
   }
-  var norm2 = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  var norm3 = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
   var sha2562 = (text) => createHash("sha256").update(text).digest("hex");
   function puvodZeZdroje(z) {
-    const t = norm2(z);
+    const t = norm3(z);
     if (/etiket/.test(t)) return "ETIKETA";
     if (/open food facts|\boff\b/.test(t)) return "DATABAZE_OFF";
     if (/usda|obecn/.test(t)) return "DATABAZE_OBECNA";
@@ -6596,7 +6746,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       if (!mapa.has(f.id)) mapa.set(f.id, { ...ids, zaklad });
       let vyrobce_id = null;
       if (f.vyrobce) {
-        const k = norm2(f.vyrobce);
+        const k = norm3(f.vyrobce);
         vyrobce_id = detId("vyrobce", k);
         if (!vyrobci.has(k)) {
           vyrobci.set(k, 1);
@@ -6622,7 +6772,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       if (f.hustota != null) e("PREVOD_PRIDAN", `prevod|${f.id}|__hustota`, { varianta_id: ids.varianta, jednotka: "__hustota", hodnota: f.hustota, puvod: "v1" });
       const skupiny = /* @__PURE__ */ new Map();
       for (const a of f.aliasy || []) {
-        const k = norm2(a);
+        const k = norm3(a);
         if (!skupiny.has(k)) skupiny.set(k, []);
         const sk = skupiny.get(k);
         if (!sk.includes(a)) sk.push(a);
@@ -6918,7 +7068,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
 
   // web/app.js
   var clone2 = (x) => JSON.parse(JSON.stringify(x));
-  var APP_VERSION = "0.4.5";
+  var APP_VERSION = "0.4.6";
   var MEALS2 = [
     ["snidane", "Snídaně"],
     ["dopoledni_svacina", "Dopolední svačina"],
@@ -6985,13 +7135,14 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       if (!(await store.foods()).length) for (const f of foodsFromStart(potraviny_start_default)) await store.saveFood(f);
       await store.setSetting("seeded", true);
     }
-    const S = { tab: "den", date: today(), foods: [], entries: [], review: null, text: "", editEntry: null, editFood: null, foodQuery: "", msg: null, importPreview: null, importFromFetch: false, convAsk: {}, offQuery: "", offResults: null, offOpen: false, newFoodForEntry: null, genericResults: null };
+    const S = { tab: "den", date: today(), foods: [], entries: [], review: null, text: "", editEntry: null, editFood: null, foodQuery: "", msg: null, importPreview: null, importFromFetch: false, convAsk: {}, offQuery: "", offResults: null, offOpen: false, newFoodForEntry: null, genericResults: null, recepty: [], rozpad: null, newFoodForRz: null };
     const v2 = v2Panel({ win: window, esc, den: today });
     const foodById = (id) => S.foods.find((f) => f.id === id);
     const catalog = () => S.foods.map((f) => ({ id: f.id, name: f.nazev, aliases: f.aliasy || [] }));
     async function reload() {
       S.foods = (await store.foods()).sort((a, b) => a.nazev.localeCompare(b.nazev, "cs"));
       S.entries = await store.entriesForDate(S.date);
+      S.recepty = (await store.setting("recepty", [])).filter(jeRecept);
     }
     await reload();
     function flash(text, kind = "ok") {
@@ -7058,7 +7209,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       }
       const offerConv = f && (c.amount == null || c.estimated) && UNITS[e.unit] && !UNITS[e.unit].base;
       if (S.editEntry === e.id) return entryEditor(e);
-      return `<div class="row" data-act="editentry" data-v="${e.id}"><div class="nm">${esc(f ? f.nazev : e.name)}${f && e.name && e.name.toLowerCase() !== f.nazev.toLowerCase() ? `<small>zapsáno jako „${esc(e.name)}“</small>` : ""}${prob ? `<small class="warn">${esc(prob)}</small>` : ""}${offerConv ? `<button type="button" class="small" data-act="editfood" data-v="${f.id}">Doplnit převod</button>` : ""}</div>
+      return `<div class="row" data-act="editentry" data-v="${e.id}"><div class="nm">${esc(f ? f.nazev : e.name)}${f && e.name && e.name.toLowerCase() !== f.nazev.toLowerCase() ? `<small>zapsáno jako „${esc(e.name)}“</small>` : ""}${prob ? `<small class="warn">${esc(prob)}</small>` : ""}${e.odhadMnozstvi ? '<small class="warn">množství je odhad</small>' : ""}${offerConv ? `<button type="button" class="small" data-act="editfood" data-v="${f.id}">Doplnit převod</button>` : ""}</div>
       <div class="q">${esc(qty)}${conv}</div><div class="k">${c.nutrients.kcal == null ? "–" : nf(c.nutrients.kcal, 0)}</div></div>`;
     }
     function unitSelect(name, val) {
@@ -7089,7 +7240,151 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       <div class="btns"><label class="inl">Jídlo <select id="mealsel"><option value="">podle textu</option>${MEALS2.map(([id, l]) => `<option value="${id}" ${S.mealPick === id ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       <button class="primary" data-act="parse">Rozpoznat</button></div>
       <div class="btns"><label class="filebtn">Skenovat čárový kód výrobku<input type="file" accept="image/*" capture="environment" id="scanadd" hidden></label></div></section>
-      ${r ? reviewView(r) : ""}`;
+      ${S.rozpad ? rozpadView() : r ? reviewView(r) : ""}`;
+    }
+    const MEAL_PREFIX = [[/^dopoledn[ií]\s+sva[cč]ina|^p[rř]esn[ií]d[aá]vka/i, "dopoledni_svacina"], [/^odpoledn[ií]\s+sva[cč]ina/i, "odpoledni_svacina"], [/^sn[ií]dan[eě]/i, "snidane"], [/^ob[eě]d/i, "obed"], [/^ve[cč]e[rř]e/i, "vecere"]];
+    function splitMealPrefix(text) {
+      const m = String(text).match(/^\s*([^:–-]{3,30}?)\s*[:–-]\s*(.+)$/s);
+      if (m) {
+        const hit = MEAL_PREFIX.find(([re]) => re.test(m[1].trim()));
+        if (hit) return { meal: hit[1], rest: m[2].trim() };
+      }
+      return { meal: "", rest: String(text).trim() };
+    }
+    function startRozpad(text, mealPick) {
+      const { meal, rest } = splitMealPrefix(text);
+      const rz = rozepis(rest, { recipes: S.recepty, foods: S.foods });
+      if (rz.typ === "jednoduche") return null;
+      const base = { text: rest, titul: rest, meal: mealPick || meal || "", typ: rz.typ, typJidla: rz.typJidla || null, vynechano: rz.vynechano || [], potvrzeno: false, recName: "", recept: null, faktor: 1, parts: [] };
+      if (rz.typ === "recept") {
+        base.recept = rz.recept;
+        rzFromRecipe(base);
+        return base;
+      }
+      base.parts = rz.parts.map((p2) => ({ key: uid("p"), nazev: p2.nazev, gramy: p2.gramy, mnozstviZdroj: p2.mnozstviZdroj, foodId: p2.food ? p2.food.id : "", navrhy: p2.navrhy || [], stavShody: p2.stavShody, nazevObecny: !!p2.nazevObecny }));
+      return base;
+    }
+    function rzFromRecipe(z) {
+      const u = useRecipe(z.recept, S.foods, z.faktor);
+      z.zmeny = u.zmeny;
+      z.parts = u.lines.map((l, i) => ({ key: uid("p"), nazev: l.nazev, gramy: l.gramy, mnozstviZdroj: l.mnozstviZdroj, foodId: l.food ? l.food.id : "", navrhy: [], stavShody: "recept", nazevObecny: false }));
+    }
+    function morph(a, b, soft = false) {
+      if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return soft;
+      if (a.nodeType === 3) {
+        if (!soft && a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue;
+        return true;
+      }
+      if (a.nodeType !== 1) return true;
+      if (a.childNodes.length !== b.childNodes.length) return soft;
+      if (!soft) {
+        for (const at of [...a.attributes]) if (!b.hasAttribute(at.name) && !["value", "checked"].includes(at.name)) a.removeAttribute(at.name);
+      }
+      if (!soft) {
+        for (const at of [...b.attributes]) if (!["value", "checked"].includes(at.name) && a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+      }
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.nodeName)) {
+        const aktivni = a.ownerDocument.activeElement === a;
+        if (a.type === "checkbox") a.checked = b.checked || b.hasAttribute("checked");
+        else if (!aktivni && a.nodeName !== "SELECT") a.value = b.getAttribute("value") ?? b.value ?? "";
+        a.disabled = b.hasAttribute("disabled");
+      }
+      if (a.nodeName === "BUTTON") a.disabled = b.hasAttribute("disabled");
+      if (a.nodeName === "SELECT") {
+        if (a.options.length !== b.options.length) return soft;
+        const v = b.querySelector("option[selected]");
+        a.value = v ? v.value : "";
+        return true;
+      }
+      for (let i = 0; i < a.childNodes.length; i++) {
+        const ca = a.childNodes[i], cb = b.childNodes[i];
+        if (!morph(ca, cb, soft) && !soft) a.replaceChild(cb.cloneNode(true), ca);
+      }
+      return true;
+    }
+    let rzPtr = false, rzPending = false, rzTimer = null;
+    const rzFlush = () => {
+      rzPtr = false;
+      clearTimeout(rzTimer);
+      if (rzPending) {
+        rzPending = false;
+        setTimeout(() => rzRefresh(), 0);
+      }
+    };
+    root.addEventListener("pointerdown", () => {
+      rzPtr = true;
+      clearTimeout(rzTimer);
+      rzTimer = setTimeout(rzFlush, 900);
+    }, true);
+    for (const ev of ["click", "pointercancel", "dragstart", "scroll"]) root.ownerDocument.addEventListener(ev, () => {
+      if (ev === "click") setTimeout(rzFlush, 0);
+      else rzFlush();
+    }, true);
+    function rzRefresh() {
+      const cur = root.querySelector("[data-rozpad]");
+      if (!cur || !S.rozpad) {
+        render();
+        return;
+      }
+      const tmp = root.ownerDocument.createElement("div");
+      tmp.innerHTML = rozpadView();
+      if (rzPtr) {
+        morph(cur, tmp.firstElementChild, true);
+        rzPending = true;
+        return;
+      }
+      if (!morph(cur, tmp.firstElementChild)) render();
+    }
+    const rzLines = () => S.rozpad.parts.map((p2) => makeLine({ nazev: p2.nazev, food: p2.foodId ? foodById(p2.foodId) : null, gramy: p2.gramy, mnozstviZdroj: p2.mnozstviZdroj }));
+    const rzReady = (bd) => S.rozpad.parts.length > 0 && bd.lzeUlozit && S.rozpad.parts.every((p2) => p2.gramy > 0);
+    function rozpadView() {
+      const z = S.rozpad;
+      const bd = breakdown(rzLines());
+      const ready = rzReady(bd);
+      const fld = [["kcal", "kcal", 0], ["bilkoviny", "bílkoviny (g)", 1], ["sacharidy", "sacharidy (g)", 1], ["tuky", "tuky (g)", 1]];
+      const sumRows = fld.map(([k, l, d]) => {
+        if (bd.total[k] == null) return `<li class="warn">${l}: neznámé (žádná složka zatím nemá hodnotu)</li>`;
+        const mis = bd.missing[k];
+        return `<li class="${mis.length ? "warn" : ""}">${l}: <b>${mis.length ? "alespoň " : ""}${nf(bd.total[k], d)}</b>${mis.length ? ` – chybí u: ${esc(mis.join(", "))}` : ""}</li>`;
+      }).join("");
+      const rows = z.parts.map((p2, i) => {
+        const row = bd.rows[i];
+        const issues = [];
+        if (p2.nazevObecny) issues.push(`„${p2.nazev}“ je příliš obecné – vyber konkrétní potravinu.`);
+        else if (!p2.foodId) issues.push("Potravinu jsem nepřiřadil jistě. Vyber ji, nebo přidej novou.");
+        if (!(p2.gramy > 0)) issues.push("Chybí množství – zadej gramy / ml, nebo použij označený odhad.");
+        const est = navrhniPorci(makeLine({ nazev: p2.nazev, gramy: p2.gramy }));
+        const calc = row.nutrients.kcal != null ? `${nf(p2.gramy, 0)} g = ${nf(row.nutrients.kcal, 0)} kcal` : row.gramy == null || !p2.foodId ? "nepočítá se (chybí údaje)" : "potravina nemá kcal – nepočítá se";
+        return `<div class="ri rzrow ${issues.length ? "flag" : ""}" data-i="${i}">
+        ${issues.length ? `<div class="iss">${issues.map(esc).join("<br>")}</div>` : "<i hidden></i>"}
+        <div class="two"><label>Složka <input data-rz="nazev" value="${esc(p2.nazev)}"></label><label>Gramy / ml <input data-rz="gramy" inputmode="decimal" value="${esc(p2.gramy == null ? "" : fmtNum(p2.gramy))}"></label></div>
+        <label>Potravina v databázi <select data-rz="foodId"><option value="">— vyber —</option>${S.foods.map((f) => `<option value="${f.id}" ${f.id === p2.foodId ? "selected" : ""}>${esc(f.nazev)}</option>`).join("")}</select></label>
+        ${!p2.foodId && p2.navrhy.length ? `<div class="btns">${p2.navrhy.map((id) => {
+          const f = foodById(id);
+          return f ? `<button type="button" class="small" data-act="rzpick" data-v="${i}:${id}">Je to: ${esc(f.nazev)}</button>` : "";
+        }).join("")}</div>` : "<i hidden></i>"}
+        ${p2.gramy == null && est.gramy != null ? `<div class="btns"><button type="button" class="small" data-act="rzestimate" data-v="${i}">Použít odhad ${est.gramy} g (označí se jako odhad)</button></div>` : "<i hidden></i>"}
+        <div class="calc ${row.nutrients.kcal != null && !row.odhad ? "" : "warn"}">${esc(calc)}</div>
+        <div class="note">${[row.zdrojHodnot ? `zdroj hodnot: ${row.zdrojHodnot}` : "", ...row.stav.filter((x) => !/^bez potraviny|^chybí množství/.test(x))].filter(Boolean).map(esc).join(" · ")}</div>
+        <div class="btns">${!p2.foodId ? `<button type="button" class="small" data-act="rznewfood" data-v="${i}">Nová potravina „${esc(p2.nazev)}“</button>` : "<i hidden></i>"}<button type="button" class="small danger" data-act="rzdel" data-v="${i}">Odebrat složku</button></div></div>`;
+      }).join("");
+      const head = z.typ === "recept" ? `Uložený recept „${esc(z.recept.nazev)}“` : z.typ === "bez_slozek" ? `„${esc(z.titul)}“ – z čeho se skládá?` : `Rozpis jídla „${esc(z.titul)}“${z.typJidla ? ` (${esc(z.typJidla)})` : ""}`;
+      return `<section class="card" data-rozpad="${z.typ}"><h2>${head}</h2>
+      <p class="note">Název sám nestačí k určení množství ani hodnot. Složky a množství potvrď; nic se nezapíše bez tvého potvrzení.</p>
+      ${z.typ === "bez_slozek" ? `<p class="iss">Z čeho se jídlo skládá? Přidej složky, nebo použij uložený recept.</p>${S.recepty.length ? `<div class="btns">${S.recepty.map((r) => `<button type="button" class="small" data-act="rzuse" data-v="${esc(r.id)}">Recept: ${esc(r.nazev)}${receptNeuplny(r, S.foods) ? " (neúplný)" : ""}</button>`).join("")}</div>` : "<i hidden></i>"}` : "<i hidden></i>"}
+      ${z.vynechano.length ? `<p class="note">Vynecháno („bez“): ${z.vynechano.map(esc).join(", ")} – nepočítá se.</p>` : "<i hidden></i>"}
+      ${z.zmeny && z.zmeny.length ? `<div class="iss">${z.zmeny.map(esc).join("<br>")}</div>` : "<i hidden></i>"}
+      ${z.typ === "recept" ? `<label>Porce <select data-rzg="faktor">${[0.5, 1, 1.5, 2].map((x) => `<option value="${x}" ${x === z.faktor ? "selected" : ""}>${x}×</option>`).join("")}</select></label>` : "<i hidden></i>"}
+      ${rows}
+      <div class="btns"><button type="button" data-act="rzadd">+ Přidat složku</button></div>
+      <div class="iss" data-rzsum><b>Součet ${bd.neuplne ? "(neúplný)" : ""}</b>${bd.obsahujeOdhad ? " – obsahuje odhad množství" : ""}${bd.obsahujeNeoverene ? " – obsahuje neověřené hodnoty" : ""}<ul>${sumRows}</ul></div>
+      <label>Jídlo <select data-rzg="meal"><option value="">— vyber —</option>${MEALS2.map(([id, l]) => `<option value="${id}" ${id === z.meal ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="inl"><input type="checkbox" data-rzg="potvrzeno" ${z.potvrzeno ? "checked" : ""}> Potvrzuji složky, přiřazení a množství</label>
+      <div class="btns"><button class="primary" data-act="rzwrite" ${ready && z.potvrzeno && z.meal ? "" : "disabled"}>Zapsat do deníku</button><button type="button" data-act="rzplain">Zapsat jako běžný zápis</button><button type="button" data-act="rzcancel">Zrušit</button></div>
+      ${bd.neuplne && z.typ !== "recept" ? '<p class="note warn" data-rzwarn>Recept bude neúplný (chybí kcal nebo hodnoty u některé složky). Součet zůstane „alespoň“, dokud hodnoty nedoplníš v Potravinách.</p>' : "<i hidden></i>"}
+      ${z.typ === "recept" && z.zmeny && z.zmeny.length ? `<div class="btns"><button type="button" data-act="rzrefresh" ${z.potvrzeno ? "" : "disabled"}>Aktualizovat recept na dnešní hodnoty</button></div>` : "<i hidden></i>"}
+      ${z.typ !== "recept" ? `<div class="btns"><input data-rzg="recName" placeholder="Název receptu" value="${esc(z.recName)}"><button type="button" data-act="rzsaverecipe" ${ready && z.potvrzeno && z.recName.trim() ? "" : "disabled"}>Uložit jako recept</button></div>` : "<i hidden></i>"}
+      ${ready && z.potvrzeno && z.meal ? "<i hidden></i>" : '<p class="note">Zapsat půjde, až má každá složka potravinu i množství, vybereš jídlo a potvrdíš. Uložení receptu vyžaduje totéž plus název.</p>'}</section>`;
     }
     function reviewItemCalc(it) {
       const f = foodById(it.foodId);
@@ -7355,12 +7650,123 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
             flash("Nejdřív napiš, co jsi jedl.", "warn");
             return;
           }
+          {
+            const rz = startRozpad(S.text, S.mealPick);
+            if (rz) {
+              S.rozpad = rz;
+              S.review = null;
+              break;
+            }
+          }
+          S.rozpad = null;
           S.review = buildReview(S.text, S.mealPick);
           break;
         }
         case "cancelreview":
           S.review = null;
           break;
+        case "rzcancel":
+          S.rozpad = null;
+          break;
+        case "rzplain": {
+          const t0 = S.text;
+          S.rozpad = null;
+          S.review = buildReview(t0, S.mealPick);
+          break;
+        }
+        case "rzadd":
+          S.rozpad.parts.push({ key: uid("p"), nazev: "", gramy: null, mnozstviZdroj: null, foodId: "", navrhy: [], stavShody: "neznama", nazevObecny: false });
+          S.rozpad.potvrzeno = false;
+          break;
+        case "rzdel":
+          S.rozpad.parts.splice(Number(v), 1);
+          S.rozpad.potvrzeno = false;
+          break;
+        case "rzpick": {
+          const [i, id] = String(v).split(":");
+          const p2 = S.rozpad.parts[Number(i)];
+          p2.foodId = id;
+          p2.nazevObecny = false;
+          S.rozpad.potvrzeno = false;
+          break;
+        }
+        case "rzestimate": {
+          const p2 = S.rozpad.parts[Number(v)];
+          const l = navrhniPorci(makeLine({ nazev: p2.nazev }));
+          p2.gramy = l.gramy;
+          p2.mnozstviZdroj = "vychozi";
+          S.rozpad.potvrzeno = false;
+          break;
+        }
+        case "rzuse": {
+          const rec = S.recepty.find((x) => x.id === v);
+          if (!rec) return;
+          const z = S.rozpad;
+          z.typ = "recept";
+          z.recept = rec;
+          z.titul = rec.nazev;
+          z.faktor = 1;
+          z.potvrzeno = false;
+          rzFromRecipe(z);
+          break;
+        }
+        case "rznewfood": {
+          const p2 = S.rozpad.parts[Number(v)];
+          S.newFoodForRz = Number(v);
+          S.newFoodFor = null;
+          S.newFoodForEntry = null;
+          S.editFood = { nazev: p2.nazev, prevody: {}, aliasy: [], zdroj: "etiketa" };
+          S.tab = "potraviny";
+          S.offQuery = p2.nazev || "";
+          S.offResults = null;
+          S.offOpen = false;
+          S.genericResults = null;
+          break;
+        }
+        case "rzrefresh": {
+          const z = S.rozpad;
+          if (z.typ !== "recept" || !z.potvrzeno) return;
+          const upd = refreshRecipe(z.recept, S.foods);
+          await store.setSetting("recepty", S.recepty.map((r) => r.id === upd.id ? upd : r));
+          await reload();
+          z.recept = upd;
+          z.potvrzeno = false;
+          rzFromRecipe(z);
+          flash(`Recept „${upd.nazev}“ používá dnešní hodnoty potravin.`);
+          return;
+        }
+        case "rzsaverecipe": {
+          const z = S.rozpad;
+          const bd = breakdown(rzLines());
+          if (!(rzReady(bd) && z.potvrzeno && z.recName.trim())) return;
+          const res = saveRecipe(z.recName, rzLines(), true, S.recepty);
+          if (!res.ok) {
+            flash(res.reason, "warn");
+            return;
+          }
+          await store.setSetting("recepty", res.recipes);
+          await reload();
+          z.recName = "";
+          flash(`Recept „${res.recipe.nazev}“ uložen.`);
+          return;
+        }
+        case "rzwrite": {
+          const z = S.rozpad;
+          const bd = breakdown(rzLines());
+          if (!(rzReady(bd) && z.potvrzeno && z.meal)) return;
+          const base = S.entries.length;
+          let n = 0;
+          for (const p2 of z.parts) {
+            await store.saveEntry({ date: S.date, meal: z.meal, foodId: p2.foodId, name: p2.nazev, value: null, unit: null, gramy: p2.gramy, poradi: base + n, skupina: z.titul, ...p2.mnozstviZdroj === "vychozi" ? { odhadMnozstvi: true } : {} });
+            n++;
+          }
+          S.rozpad = null;
+          S.text = "";
+          S.tab = "den";
+          await reload();
+          flash(`Zapsáno ${n} složek jídla „${z.titul}“.`);
+          return;
+        }
         case "additem":
           S.review.items.push({ key: uid("r"), name: "", rawName: "", foodId: "", value: null, unit: "g", gramy: null, meal: S.mealPick || "", issues: [], notes: [], needsAnswer: false, answered: false });
           break;
@@ -7428,7 +7834,10 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
           S.offResults = null;
           S.offOpen = false;
           S.genericResults = null;
-          if (S.newFoodFor != null) {
+          if (S.newFoodForRz != null) {
+            S.tab = "zapsat";
+            S.newFoodForRz = null;
+          } else if (S.newFoodFor != null) {
             S.tab = "zapsat";
             S.newFoodFor = null;
           } else if (S.newFoodForEntry != null) {
@@ -7780,6 +8189,37 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         }
         return;
       }
+      if (t.dataset.rzg && S.rozpad) {
+        const k = t.dataset.rzg;
+        if (k === "potvrzeno") S.rozpad.potvrzeno = t.checked;
+        else if (k === "faktor") {
+          S.rozpad.faktor = Number(t.value);
+          S.rozpad.potvrzeno = false;
+          rzFromRecipe(S.rozpad);
+        } else {
+          S.rozpad[k] = t.value;
+          if (k !== "meal" && k !== "recName") S.rozpad.potvrzeno = false;
+        }
+        if (k === "faktor") render();
+        else rzRefresh();
+        return;
+      }
+      const rr = t.closest(".rzrow");
+      if (rr && t.dataset.rz && S.rozpad) {
+        const p2 = S.rozpad.parts[Number(rr.dataset.i)];
+        const k = t.dataset.rz;
+        if (k === "gramy") {
+          const g = num(t.value);
+          p2.gramy = g == null || isNaN(g) ? null : g;
+          p2.mnozstviZdroj = p2.gramy == null ? null : "uzivatel";
+        } else if (k === "foodId") {
+          p2.foodId = t.value;
+          if (t.value) p2.nazevObecny = false;
+        } else p2[k] = t.value;
+        S.rozpad.potvrzeno = false;
+        rzRefresh();
+        return;
+      }
       const ri = t.closest(".ri");
       if (ri && t.dataset.f) {
         const it = S.review.items[Number(ri.dataset.i)];
@@ -7848,6 +8288,18 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         S.labelNotes = null;
         S.labelOpen = false;
         await reload();
+        if (S.newFoodForRz != null && S.rozpad) {
+          const p2 = S.rozpad.parts[S.newFoodForRz];
+          if (p2) {
+            p2.foodId = saved.id;
+            p2.nazevObecny = false;
+          }
+          S.rozpad.potvrzeno = false;
+          S.newFoodForRz = null;
+          S.tab = "zapsat";
+          flash(`Potravina „${f.nazev}“ uložena a přiřazena složce.`);
+          return;
+        }
         if (S.newFoodFor != null && S.review) {
           const it = S.review.items[S.newFoodFor];
           if (it) it.foodId = saved.id;
