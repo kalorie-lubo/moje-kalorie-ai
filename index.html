@@ -7068,7 +7068,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
 
   // web/app.js
   var clone2 = (x) => JSON.parse(JSON.stringify(x));
-  var APP_VERSION = "0.4.6";
+  var APP_VERSION = "0.4.7";
   var MEALS2 = [
     ["snidane", "Snídaně"],
     ["dopoledni_svacina", "Dopolední svačina"],
@@ -7248,6 +7248,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       if (m) {
         const hit = MEAL_PREFIX.find(([re]) => re.test(m[1].trim()));
         if (hit) return { meal: hit[1], rest: m[2].trim() };
+        if (/^sva[cč]ina$/i.test(m[1].trim())) return { meal: "", rest: m[2].trim() };
       }
       return { meal: "", rest: String(text).trim() };
     }
@@ -7321,13 +7322,14 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
       else rzFlush();
     }, true);
     function rzRefresh() {
-      const cur = root.querySelector("[data-rozpad]");
-      if (!cur || !S.rozpad) {
+      const rv = !S.rozpad && S.review;
+      const cur = root.querySelector(rv ? "[data-review]" : "[data-rozpad]");
+      if (!cur || !(S.rozpad || S.review)) {
         render();
         return;
       }
       const tmp = root.ownerDocument.createElement("div");
-      tmp.innerHTML = rozpadView();
+      tmp.innerHTML = rv ? reviewView(S.review) : rozpadView();
       if (rzPtr) {
         morph(cur, tmp.firstElementChild, true);
         rzPending = true;
@@ -7396,7 +7398,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
     }
     function reviewView(r) {
       const ready = r.items.length && r.items.every((it) => itemReady(it));
-      return `<section class="card"><h2>Kontrola před uložením</h2>
+      return `<section class="card" data-review="1"><h2>Kontrola před uložením</h2>
       ${r.labels.length ? `<p class="note">Označení: ${r.labels.map(esc).join(", ")}</p>` : ""}
       ${r.ignored.length ? `<p class="note">Vynechaná slova: ${r.ignored.map(esc).join(", ")}</p>` : ""}
       ${r.items.map((it, i) => reviewItem(it, i)).join("")}
@@ -8227,7 +8229,7 @@ details.lbl{background:var(--bg);border-radius:12px;padding:8px 10px;margin:8px 
         if (f === "value" || f === "gramy") it[f] = num(t.value);
         else it[f] = t.value;
         if (it.needsAnswer && ["value", "unit", "name", "gramy", "foodId"].includes(f)) it.answered = true;
-        render();
+        rzRefresh();
       }
     });
     root.addEventListener("input", (ev) => {
